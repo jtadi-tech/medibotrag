@@ -82,6 +82,7 @@ MediBot is a **security-sensitive, server-rendered** application: document acces
 | `sqlalchemy` | ORM and database connectivity (Phase 2+) |
 | `alembic` | Schema migrations (Phase 2+) |
 | `psycopg[binary]` | PostgreSQL driver for SQLAlchemy (Phase 2+) |
+| `argon2-cffi` | Argon2id password hashing for seed data and auth (Phase 2 Stage 2+) |
 
 Versions are pinned with compatible upper bounds to reduce surprise upgrades during incremental phases.
 

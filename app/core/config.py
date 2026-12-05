@@ -20,5 +20,12 @@ class Settings(BaseSettings):
         "postgresql+psycopg://medibot:medibot@127.0.0.1:5432/medibot"
     )
 
+    seed_dev_user_email: str = "maya.chen@medibot.local"
+    seed_dev_user_password: str = ""
+    seed_dev_user_full_name: str = "Dr. Maya Chen"
+    seed_dev_user_role: str = "doctor"
+    seed_dev_user_department: str = "Clinical"
+    seed_dev_user_initials: str = "MC"
+
 
 settings = Settings()

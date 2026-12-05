@@ -2,7 +2,7 @@
 
 MediBot is a secure, role-based medical knowledge assistant built with retrieval-augmented generation (RAG). Users in clinical and administrative roles ask questions about documents they are authorized to access; the backend enforces that access **before** retrieved content is passed to an LLM.
 
-**Implementation status:** Phase 1 UI complete; **Phase 2 Stage 1** adds PostgreSQL schema and migrations (no authentication yet).
+**Implementation status:** Phase 1 UI complete; **Phase 2** adds PostgreSQL, dev seed user, and (upcoming) real authentication.
 
 ---
 
@@ -98,7 +98,17 @@ Optional: run Postgres-backed tests after migrating:
 pytest tests/integration/test_database_schema.py
 ```
 
-The web app still runs without a database for Phase 1 UI; routes do not use PostgreSQL until later Stage 2+ work.
+### Development user seed (Phase 2 Stage 2)
+
+After migrations, set `SEED_DEV_USER_PASSWORD` in `.env` (never commit a real password), then:
+
+```bash
+python -m app.db
+```
+
+Re-running the command does not create duplicate users for the same email.
+
+The web app still runs without a database for Phase 1 UI; routes do not use PostgreSQL for login until later stages.
 
 ---
 
