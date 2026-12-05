@@ -10,10 +10,10 @@
       href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v=2" />
     <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
     <script src="https://unpkg.com/lucide@0.468.0" defer></script>
-    <script src="{{ url_for('static', path='js/app.js') }}" defer></script>
+    <script src="{{ url_for('static', path='js/app.js') }}?v=3" defer></script>
   </head>
   <body class="{% block body_class %}{% endblock %}">
     {% block body %}{% endblock %}

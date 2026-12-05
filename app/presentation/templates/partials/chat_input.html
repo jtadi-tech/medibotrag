@@ -1,10 +1,4 @@
-<form
-  class="composer"
-  hx-post="/htmx/messages"
-  hx-target="#transcript"
-  hx-swap="beforeend"
-  hx-on::after-request="window.MediBot.afterSend(this)"
->
+<form class="composer" data-chat-composer method="post" action="/htmx/messages">
   <label class="sr-only" for="message">Message MediBot</label>
   <textarea
     id="message"

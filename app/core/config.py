@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     debug: bool = True
     host: str = "127.0.0.1"
     port: int = 8000
+    chat_reply_delay_seconds: float = 1.5
 
 
 settings = Settings()

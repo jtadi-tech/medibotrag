@@ -1,0 +1,12 @@
+<template id="tpl-outgoing-user">
+  <article class="message message-user">
+    <div class="message-avatar" aria-hidden="true">{{ user.initials }}</div>
+    <div class="message-body">
+      <p class="message-author">You</p>
+      <div class="message-content"></div>
+    </div>
+  </article>
+</template>
+<template id="tpl-pending-assistant">
+  {% include "partials/message_pending.html" %}
+</template>

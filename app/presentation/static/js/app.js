@@ -9,6 +9,8 @@
 
   const shell = () => document.getElementById("app-shell");
 
+  const transcript = () => document.getElementById("transcript");
+
   const setCollapsed = (collapsed) => {
     const root = shell();
     if (!root) {
@@ -34,21 +36,124 @@
     textarea.style.height = `${Math.min(textarea.scrollHeight, 160)}px`;
   };
 
+  const scrollTranscript = () => {
+    const el = transcript();
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
+  };
+
+  const cloneTemplate = (id) => {
+    const tpl = document.getElementById(id);
+    if (!tpl || !(tpl instanceof HTMLTemplateElement)) {
+      return null;
+    }
+    return tpl.content.firstElementChild?.cloneNode(true) ?? null;
+  };
+
+  const stageOutgoing = (form, text) => {
+    const panel = transcript();
+    if (!panel) {
+      return false;
+    }
+
+    panel.querySelector(".empty-state")?.remove();
+    document.getElementById("medibot-pending")?.remove();
+
+    const userRow = cloneTemplate("tpl-outgoing-user");
+    if (userRow) {
+      const body = userRow.querySelector(".message-content");
+      if (body) {
+        body.textContent = text;
+      }
+      panel.appendChild(userRow);
+    }
+
+    const pending = cloneTemplate("tpl-pending-assistant");
+    if (!pending) {
+      return false;
+    }
+    panel.appendChild(pending);
+    refreshIcons();
+    pending.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    scrollTranscript();
+    return true;
+  };
+
+  let composerInFlight = false;
+
+  const setComposerBusy = (form, busy) => {
+    form.classList.toggle("is-busy", busy);
+    const button = form.querySelector("button[type='submit']");
+    if (button) {
+      button.disabled = busy;
+    }
+    const textarea = form.querySelector("textarea");
+    if (textarea) {
+      textarea.disabled = busy;
+    }
+  };
+
   window.MediBot = {
-    afterSend(form) {
-      const empty = document.querySelector("#transcript .empty-state");
-      if (empty) {
-        empty.remove();
+    async submitComposer(form) {
+      if (composerInFlight) {
+        return;
       }
-      form.reset();
       const textarea = form.querySelector("textarea");
-      if (textarea) {
-        grow(textarea);
+      if (!textarea) {
+        return;
       }
-      refreshIcons();
-      const transcript = document.getElementById("transcript");
-      if (transcript) {
-        transcript.scrollTop = transcript.scrollHeight;
+      const text = textarea.value.trim();
+      if (!text) {
+        return;
+      }
+
+      composerInFlight = true;
+      setComposerBusy(form, true);
+      textarea.value = "";
+      grow(textarea);
+
+      if (!stageOutgoing(form, text)) {
+        composerInFlight = false;
+        setComposerBusy(form, false);
+        return;
+      }
+      try {
+        const response = await fetch("/htmx/messages", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body: new URLSearchParams({ message: text }),
+        });
+        const pending = document.getElementById("medibot-pending");
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const html = await response.text();
+        if (!html.trim()) {
+          pending?.remove();
+          return;
+        }
+        if (pending) {
+          pending.outerHTML = html;
+        }
+        refreshIcons();
+        scrollTranscript();
+      } catch {
+        const pending = document.getElementById("medibot-pending");
+        if (pending) {
+          pending.classList.remove("message-pending");
+          pending.removeAttribute("aria-busy");
+          const status = pending.querySelector(".pending-status");
+          if (status) {
+            status.textContent =
+              "MediBot could not complete that request. Try sending again.";
+          }
+        }
+      } finally {
+        composerInFlight = false;
+        setComposerBusy(form, false);
       }
     },
   };
@@ -95,5 +200,14 @@
     refreshIcons();
     document.querySelectorAll("[data-autogrow]").forEach(grow);
     toggleMobileSidebar(false);
+  });
+
+  document.addEventListener("submit", (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-chat-composer")) {
+      return;
+    }
+    event.preventDefault();
+    window.MediBot.submitComposer(form);
   });
 })();
