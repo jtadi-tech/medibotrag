@@ -1,30 +1,57 @@
 # MediBot
 
-Secure, role-based medical knowledge assistant. Phase 1 delivers the application foundation and UI only.
+MediBot is a secure, role-based medical knowledge assistant built with retrieval-augmented generation (RAG). Users in clinical and administrative roles ask questions about documents they are authorized to access; the backend enforces that access **before** retrieved content is passed to an LLM.
 
-## Current phase
+**Implementation status:** Phase 1 — application foundation and UI (mock user and conversations). Authentication, PostgreSQL, RBAC, and RAG are not implemented yet.
 
-Phase 1 — project foundation and UI:
+---
 
-- FastAPI application
-- Jinja2 templates with HTMX partials
-- Login page and chat workspace
-- Mock user and placeholder conversations
-- No PostgreSQL, authentication, RAG, or Qdrant
+## Prerequisites
 
-## Run locally
+| Requirement | Notes |
+|-------------|--------|
+| **Python 3.12+** | Recommended; 3.11+ should work |
+| **pip** | For installing `requirements.txt` |
+| **Optional: Docker** | For containerized runs (`docker compose`) |
+| **Optional: PostgreSQL** | Required starting Phase 2 (not needed for Phase 1) |
+
+---
+
+## Quick start
 
 ```bash
+git clone <repository-url>
+cd MedibotRag
+
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+
 cp .env.example .env
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 Open [http://127.0.0.1:8000/login](http://127.0.0.1:8000/login).
 
-Submitting the login form currently skips credential checks and opens the chat demo.
+- Submitting the login form opens the chat UI (**credentials are not verified** in Phase 1).
+- You can also open [http://127.0.0.1:8000/chat](http://127.0.0.1:8000/chat) directly.
+
+---
+
+## Usage
+
+| Action | How |
+|--------|-----|
+| Sign in (demo) | Use the login form — any email/password redirects to chat |
+| Browse conversations | Sidebar history (HTMX loads workspace) |
+| New conversation | **New conversation** button — empty workspace |
+| Send a message | Composer at bottom — placeholder assistant reply |
+| Expand sources | **N sources** under assistant messages |
+| Collapse sidebar | Toggle on desktop; menu overlay on small screens |
+| Log out | Profile area — redirects to login (no session yet) |
+| Health check | `GET /health` → `{"status":"ok"}` |
+
+---
 
 ## Tests
 
@@ -32,12 +59,50 @@ Submitting the login form currently skips credential checks and opens the chat d
 pytest
 ```
 
+Integration tests cover login/chat pages, static assets, and HTMX endpoints.
+
+---
+
 ## Docker
 
 ```bash
 docker compose up --build
 ```
 
-## Technology choices
+Application listens on [http://127.0.0.1:8000](http://127.0.0.1:8000).
 
-Rationale for the stack, libraries, and what is intentionally *not* used is documented in [docs/technology-stack.md](docs/technology-stack.md).
+---
+
+## Project layout
+
+```text
+├── app/                    # Application code
+├── docs/                   # Architecture and decision records
+├── tests/                  # pytest suites
+├── requirements.txt
+├── docker-compose.yml
+├── Dockerfile
+└── .env.example
+```
+
+---
+
+## Documentation
+
+| Document | Purpose |
+|----------|---------|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Current system architecture and implementation |
+| [docs/ARCHITECTURE_DECISIONS.md](docs/ARCHITECTURE_DECISIONS.md) | Reasoning, tradeoffs, open questions, and ADRs |
+| [docs/technology-stack.md](docs/technology-stack.md) | Why each library and stack component was chosen |
+
+---
+
+## Incremental implementation phases
+
+Work proceeds in phases (foundation → database → auth → `UserContext` → RBAC → RAG). Phase 1 is complete in code; later phases start only after review and approval.
+
+---
+
+## Security note (Phase 1)
+
+The login and logout flows are **UI placeholders**. There are no sessions, cookies, password checks, or protected routes. Do not treat this build as suitable for production or real clinical data.
