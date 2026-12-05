@@ -27,5 +27,7 @@ class Settings(BaseSettings):
     seed_dev_user_department: str = "Clinical"
     seed_dev_user_initials: str = "MC"
 
+    session_ttl_seconds: int = 60 * 60 * 24 * 14
+
 
 settings = Settings()
