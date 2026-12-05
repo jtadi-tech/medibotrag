@@ -1,16 +1,23 @@
 """Chat API: assembles all view context for UI routes (HTML and HTMX)."""
 
+from sqlalchemy.orm import Session
+
 from app.api._fixtures import phase1 as fixture
-from app.schemas.auth import AuthUser
+from app.models.user import User
 from app.schemas.chat import ChatConversation, ChatMessage, ChatSource, ChatUser
+from app.schemas.user_context import UserContext
 
 
-def auth_user_to_chat_user(user: AuthUser) -> ChatUser:
+def chat_user_from_context(db: Session, context: UserContext) -> ChatUser:
+    """Resolve display fields from PostgreSQL; identity and RBAC use UserContext."""
+    user = db.get(User, context.user_id)
+    if user is None:
+        raise LookupError("Authenticated user record not found")
     return ChatUser(
         name=user.full_name,
-        email=user.email,
-        role=user.role,
-        department=user.department,
+        email=context.email,
+        role=context.role,
+        department=context.department,
         initials=user.initials,
     )
 
@@ -41,10 +48,16 @@ def login_page_context(*, login_error: str | None = None) -> dict[str, object]:
     return context
 
 
-def chat_page_context(user: AuthUser, *, csrf_token: str) -> dict[str, object]:
+def chat_page_context(
+    db: Session,
+    context: UserContext,
+    *,
+    csrf_token: str,
+) -> dict[str, object]:
     active = fixture.CONVERSATIONS[0]
     return _workspace_shell(
-        user=user,
+        db=db,
+        user_context=context,
         csrf_token=csrf_token,
         page_title="Conversations",
         active_conversation=active,
@@ -53,14 +66,16 @@ def chat_page_context(user: AuthUser, *, csrf_token: str) -> dict[str, object]:
 
 
 def workspace_context_for_conversation(
-    user: AuthUser,
+    db: Session,
+    context: UserContext,
     conversation_id: str,
     *,
     csrf_token: str,
 ) -> dict[str, object]:
     active = get_conversation(conversation_id)
     return _workspace_shell(
-        user=user,
+        db=db,
+        user_context=context,
         csrf_token=csrf_token,
         page_title=None,
         active_conversation=active,
@@ -69,13 +84,15 @@ def workspace_context_for_conversation(
 
 
 def workspace_context_for_new_conversation(
-    user: AuthUser,
+    db: Session,
+    context: UserContext,
     *,
     csrf_token: str,
 ) -> dict[str, object]:
     active = new_conversation()
     return _workspace_shell(
-        user=user,
+        db=db,
+        user_context=context,
         csrf_token=csrf_token,
         page_title=None,
         active_conversation=active,
@@ -84,7 +101,8 @@ def workspace_context_for_new_conversation(
 
 
 def assistant_message_context(
-    user: AuthUser,
+    db: Session,
+    context: UserContext,
     user_message: str,
 ) -> dict[str, object] | None:
     content = user_message.strip()
@@ -98,19 +116,23 @@ def assistant_message_context(
         ),
         sources=(ChatSource("Placeholder source", "not retrieved yet"),),
     )
-    return {"user": auth_user_to_chat_user(user), "message": message}
+    return {
+        "user": chat_user_from_context(db, context),
+        "message": message,
+    }
 
 
 def _workspace_shell(
     *,
-    user: AuthUser,
+    db: Session,
+    user_context: UserContext,
     csrf_token: str,
     page_title: str | None,
     active_conversation: ChatConversation,
     messages: tuple[ChatMessage, ...],
 ) -> dict[str, object]:
-    context: dict[str, object] = {
-        "user": auth_user_to_chat_user(user),
+    shell: dict[str, object] = {
+        "user": chat_user_from_context(db, user_context),
         "csrf_token": csrf_token,
         "active_conversation": active_conversation,
         "messages": messages,
@@ -118,5 +140,5 @@ def _workspace_shell(
         "nav_items": list_nav_items(),
     }
     if page_title is not None:
-        context["title"] = page_title
-    return context
+        shell["title"] = page_title
+    return shell

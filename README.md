@@ -2,7 +2,7 @@
 
 MediBot is a secure, role-based medical knowledge assistant built with retrieval-augmented generation (RAG). Users in clinical and administrative roles ask questions about documents they are authorized to access; the backend enforces that access **before** retrieved content is passed to an LLM.
 
-**Implementation status:** Phase 1 UI complete; **Phase 2** adds PostgreSQL, dev seed user, and (upcoming) real authentication.
+**Implementation status:** Phases 1–2 (UI, auth, sessions) and **Phase 3** (`UserContext` + centralized RBAC for document collections) are implemented in code; RAG/Qdrant are not.
 
 ---
 

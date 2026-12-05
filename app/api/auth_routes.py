@@ -4,10 +4,10 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response, 
 from sqlalchemy.orm import Session
 
 from app.core.auth_http import try_login, try_logout
-from app.dependencies.auth import get_auth_service, read_session_token, require_authenticated_user
+from app.dependencies.auth import get_auth_service, get_current_user, read_session_token
 from app.dependencies.csrf import verify_csrf
 from app.dependencies.database import get_db
-from app.schemas.auth import AuthUser
+from app.schemas.user_context import UserContext
 from app.services.authentication import AuthenticationService
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -43,6 +43,6 @@ def logout(
 
 
 @router.get("/me")
-def current_user(user: AuthUser = Depends(require_authenticated_user)) -> AuthUser:
+def current_user(user: UserContext = Depends(get_current_user)) -> UserContext:
     """Protected route for session verification and tests."""
     return user

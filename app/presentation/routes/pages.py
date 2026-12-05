@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.api import chat as chat_api
 from app.core.auth_http import try_login, try_logout
 from app.core.config import settings
-from app.dependencies.auth import get_auth_service, read_session_token, resolve_authenticated_user
+from app.dependencies.auth import get_auth_service, read_session_token, try_get_current_user
 from app.dependencies.csrf import verify_csrf_form
 from app.dependencies.database import get_db
 from app.presentation.templating import templates
@@ -25,7 +25,7 @@ async def login_page(
     db: Session = Depends(get_db),
     auth: AuthenticationService = Depends(get_auth_service),
 ) -> Response:
-    if resolve_authenticated_user(request, db, auth) is not None:
+    if try_get_current_user(request, db, auth) is not None:
         return RedirectResponse(url="/chat", status_code=302)
     return templates.TemplateResponse(
         request=request,
@@ -61,14 +61,15 @@ async def chat_page(
     db: Session = Depends(get_db),
     auth: AuthenticationService = Depends(get_auth_service),
 ) -> Response:
-    user = resolve_authenticated_user(request, db, auth)
-    if user is None:
+    user_context = try_get_current_user(request, db, auth)
+    if user_context is None:
         return RedirectResponse(url="/login", status_code=302)
     return templates.TemplateResponse(
         request=request,
         name="chat.html",
         context=chat_api.chat_page_context(
-            user,
+            db,
+            user_context,
             csrf_token=request.cookies.get(settings.csrf_cookie_name, ""),
         ),
     )
