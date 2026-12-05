@@ -57,7 +57,7 @@ def test_chat_page_renders_authenticated_user(authenticated_client: TestClient) 
     assert "MediBot" in response.text
     assert "New conversation" in response.text
     assert "Conversation history" in response.text
-    assert "Dr. Maya Chen" in response.text
+    assert "UI Test User" in response.text
     assert "Ask a question about authorized clinical documents" in response.text
 
 

@@ -3,11 +3,11 @@
 from app.schemas.chat import ChatConversation, ChatMessage, ChatSource, ChatUser
 
 CURRENT_USER = ChatUser(
-    name="Dr. Maya Chen",
-    email="maya.chen@medibot.local",
+    name="Doctor User",
+    email="doctor@medibot.local",
     role="doctor",
     department="Clinical",
-    initials="MC",
+    initials="DR",
 )
 
 CONVERSATIONS: tuple[ChatConversation, ...] = (
@@ -91,9 +91,9 @@ NEW_CONVERSATION = ChatConversation(
     messages=(),
 )
 
-NAV_ITEMS: tuple[tuple[str, str, str], ...] = (
-    ("message-square", "Conversations", "active"),
-    ("files", "Documents", ""),
-    ("book-open", "Guidelines", ""),
-    ("clipboard-list", "Protocols", ""),
+NAV_ITEMS: tuple[tuple[str, str, str, str], ...] = (
+    ("message-square", "Conversations", "/chat", "active"),
+    ("files", "Documents", "/chat", ""),
+    ("book-open", "Guidelines", "/chat", ""),
+    ("clipboard-list", "Protocols", "/chat", ""),
 )

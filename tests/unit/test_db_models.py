@@ -3,12 +3,24 @@
 from sqlalchemy import inspect
 
 from app.db.base import Base
-from app.models import User, UserSession
+from app.models import (
+    Document,
+    DocumentIngestionStatus,
+    DocumentUploadStatus,
+    RoleCollectionGrant,
+    User,
+    UserSession,
+)
 
 
-def test_users_and_user_sessions_registered_in_metadata() -> None:
+def test_orm_tables_registered_in_metadata() -> None:
     table_names = set(Base.metadata.tables.keys())
-    assert table_names == {"users", "user_sessions"}
+    assert table_names == {
+        "users",
+        "user_sessions",
+        "documents",
+        "role_collection_grants",
+    }
 
 
 def test_users_table_columns() -> None:
@@ -37,6 +49,38 @@ def test_user_sessions_table_columns() -> None:
         "created_at",
         "revoked_at",
     }
+
+
+def test_documents_table_columns() -> None:
+    columns = {c.name for c in Document.__table__.columns}
+    assert columns == {
+        "id",
+        "title",
+        "original_filename",
+        "storage_key",
+        "mime_type",
+        "file_size",
+        "department",
+        "access_classification",
+        "description",
+        "upload_status",
+        "ingestion_status",
+        "ingestion_error",
+        "ingestion_processed_at",
+        "uploaded_by_user_id",
+        "created_at",
+        "updated_at",
+    }
+
+
+def test_document_status_enum_values() -> None:
+    assert DocumentUploadStatus.UPLOADED.value == "uploaded"
+    assert DocumentIngestionStatus.PENDING.value == "pending"
+
+
+def test_role_collection_grants_table_columns() -> None:
+    columns = {c.name for c in RoleCollectionGrant.__table__.columns}
+    assert columns == {"id", "role", "collection", "created_at"}
 
 
 def test_user_sessions_foreign_key_to_users() -> None:

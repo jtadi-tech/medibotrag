@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 
 from app.core.config import Settings, settings
-from app.db.dev_seed import seed_dev_user
+from app.db.dev_seed import ensure_dev_user
 from app.db.session import get_engine, get_session_factory
 from app.main import create_app
 from app.models.user import User
@@ -39,15 +39,21 @@ pytestmark = [
 
 
 @pytest.fixture
-def auth_bundle(monkeypatch: pytest.MonkeyPatch):
+def auth_bundle():
     email = f"pytest-uctx-{uuid.uuid4()}@test.local"
     password = "uctx-test-password"
-    monkeypatch.setenv("SEED_DEV_USER_EMAIL", email)
-    monkeypatch.setenv("SEED_DEV_USER_PASSWORD", password)
     settings = Settings(_env_file=None)
 
     session = get_session_factory()()
-    seed_dev_user(session, settings=settings)
+    ensure_dev_user(
+        session,
+        email=email,
+        password=password,
+        full_name="User Context Test",
+        role="doctor",
+        department="Clinical",
+        initials="UC",
+    )
     auth = AuthenticationService(settings)
     login = auth.login(session, email=email, password=password)
     session.close()

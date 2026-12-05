@@ -608,3 +608,136 @@ a {
     width: auto;
   }
 }
+
+.page-admin {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #f7fbfc, var(--bg));
+}
+
+.admin-shell {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3rem;
+}
+
+.admin-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.admin-header h1 {
+  margin: 0.25rem 0;
+  color: var(--ink);
+}
+
+.admin-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.5rem 1.5rem;
+  margin-bottom: 1.25rem;
+  box-shadow: var(--shadow);
+}
+
+.admin-panel h2 {
+  margin: 0 0 1rem;
+  font-size: 1.1rem;
+}
+
+.admin-upload-form {
+  display: grid;
+  gap: 0.85rem;
+  max-width: 36rem;
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.admin-table th,
+.admin-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.65rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.admin-table th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.admin-cell-title {
+  display: block;
+  font-weight: 600;
+}
+
+.admin-cell-meta {
+  display: block;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--teal-soft);
+  color: var(--teal-dark);
+  font-size: 0.8rem;
+  text-transform: lowercase;
+}
+
+.admin-flash {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+}
+
+.admin-flash-ok {
+  background: #e8f5e9;
+  color: #1b5e20;
+}
+
+.admin-flash-error {
+  background: #fdecea;
+  color: #9b2c2c;
+}
+
+.admin-access-form {
+  margin-bottom: 1.25rem;
+}
+
+.admin-access-fieldset {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.75rem 1rem 1rem;
+}
+
+.admin-access-fieldset legend {
+  font-weight: 600;
+  padding: 0 0.35rem;
+}
+
+.admin-access-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.35rem 0.75rem;
+  margin: 0.5rem 0 0.75rem;
+}
+
+.admin-access-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}

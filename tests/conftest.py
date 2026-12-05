@@ -7,8 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 
-from app.core.config import Settings
-from app.db.dev_seed import seed_dev_user
+from app.db.dev_seed import ensure_dev_user
 from app.db.session import get_engine, get_session_factory
 from app.main import create_app
 
@@ -30,16 +29,21 @@ def client() -> TestClient:
 
 
 @pytest.fixture
-def seeded_user_credentials(monkeypatch: pytest.MonkeyPatch) -> tuple[str, str]:
+def seeded_user_credentials() -> tuple[str, str]:
     if not postgres_available():
         pytest.skip("PostgreSQL not available")
     email = f"pytest-ui-{uuid.uuid4()}@test.local"
     password = "ui-test-password"
-    monkeypatch.setenv("SEED_DEV_USER_EMAIL", email)
-    monkeypatch.setenv("SEED_DEV_USER_PASSWORD", password)
-
     session = get_session_factory()()
-    seed_dev_user(session, settings=Settings(_env_file=None))
+    ensure_dev_user(
+        session,
+        email=email,
+        password=password,
+        full_name="UI Test User",
+        role="doctor",
+        department="Clinical",
+        initials="UI",
+    )
     session.close()
     return email, password
 

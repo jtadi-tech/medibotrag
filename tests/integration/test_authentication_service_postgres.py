@@ -1,6 +1,7 @@
 """Authentication service against PostgreSQL."""
 
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -8,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 
 from app.core.config import Settings
-from app.db.dev_seed import seed_dev_user
+from app.db.dev_seed import ensure_dev_user
 from app.db.session import get_engine, get_session_factory
 from app.models.user import User
 from app.models.user_session import UserSession
@@ -36,26 +37,41 @@ pytestmark = [
 ]
 
 
+@dataclass
+class AuthTestUser:
+    email: str
+    password: str
+    settings: Settings
+
+
 @pytest.fixture
-def auth_settings(monkeypatch: pytest.MonkeyPatch) -> Settings:
+def auth_test_user() -> AuthTestUser:
     email = f"pytest-auth-{uuid.uuid4()}@test.local"
     password = "auth-integration-password"
-    monkeypatch.setenv("SEED_DEV_USER_EMAIL", email)
-    monkeypatch.setenv("SEED_DEV_USER_PASSWORD", password)
-    monkeypatch.setenv("SESSION_TTL_SECONDS", "3600")
-    return Settings(_env_file=None)
+    return AuthTestUser(
+        email=email,
+        password=password,
+        settings=Settings(_env_file=None, session_ttl_seconds=3600),
+    )
 
 
 @pytest.fixture
-def auth_user(auth_settings: Settings):
+def auth_user(auth_test_user: AuthTestUser):
     session = get_session_factory()()
-    auth = AuthenticationService(auth_settings)
-    seed_dev_user(session, settings=auth_settings)
+    auth = AuthenticationService(auth_test_user.settings)
+    ensure_dev_user(
+        session,
+        email=auth_test_user.email,
+        password=auth_test_user.password,
+        full_name="Auth Test User",
+        role="doctor",
+        department="Clinical",
+        initials="AT",
+    )
     try:
-        yield session, auth, auth_settings
+        yield session, auth, auth_test_user
     finally:
-        email = auth_settings.seed_dev_user_email
-        user = session.scalar(select(User).where(User.email == email))
+        user = session.scalar(select(User).where(User.email == auth_test_user.email))
         if user is not None:
             for row in session.scalars(
                 select(UserSession).where(UserSession.user_id == user.id),
@@ -67,20 +83,19 @@ def auth_user(auth_settings: Settings):
 
 
 def test_login_validate_logout_flow(auth_user) -> None:
-    session, auth, settings = auth_user
-    password = settings.seed_dev_user_password
+    session, auth, test_user = auth_user
 
     login = auth.login(
         session,
-        email=settings.seed_dev_user_email,
-        password=password,
+        email=test_user.email,
+        password=test_user.password,
     )
-    assert login.user.email == settings.seed_dev_user_email
+    assert login.user.email == test_user.email
 
     valid = auth.validate_session(session, session_token=login.session_token)
     assert valid.status is SessionStatus.VALID
     assert valid.user is not None
-    assert valid.user.email == settings.seed_dev_user_email
+    assert valid.user.email == test_user.email
 
     assert auth.logout(session, session_token=login.session_token) is True
     revoked = auth.validate_session(session, session_token=login.session_token)
@@ -88,23 +103,23 @@ def test_login_validate_logout_flow(auth_user) -> None:
 
 
 def test_login_rejects_wrong_password(auth_user) -> None:
-    session, auth, settings = auth_user
+    session, auth, test_user = auth_user
     with pytest.raises(InvalidCredentialsError):
-        auth.login(session, email=settings.seed_dev_user_email, password="wrong-password")
+        auth.login(session, email=test_user.email, password="wrong-password")
 
 
 def test_validate_missing_token(auth_user) -> None:
-    session, auth, _settings = auth_user
+    session, auth, _test_user = auth_user
     result = auth.validate_session(session, session_token="not-a-real-token")
     assert result.status is SessionStatus.MISSING
 
 
 def test_validate_expired_session(auth_user) -> None:
-    session, auth, settings = auth_user
+    session, auth, test_user = auth_user
     login = auth.login(
         session,
-        email=settings.seed_dev_user_email,
-        password=settings.seed_dev_user_password,
+        email=test_user.email,
+        password=test_user.password,
     )
     user_session = session.scalar(
         select(UserSession).where(
@@ -120,15 +135,15 @@ def test_validate_expired_session(auth_user) -> None:
 
 
 def test_lookup_user_by_email(auth_user) -> None:
-    session, auth, settings = auth_user
-    user = auth.lookup_user_by_email(session, settings.seed_dev_user_email.upper())
+    session, auth, test_user = auth_user
+    user = auth.lookup_user_by_email(session, test_user.email.upper())
     assert user is not None
-    assert user.email == settings.seed_dev_user_email
+    assert user.email == test_user.email
 
 
-def test_inactive_user_cannot_login(auth_user, auth_settings: Settings) -> None:
-    session, auth, settings = auth_user
-    user = session.scalar(select(User).where(User.email == settings.seed_dev_user_email))
+def test_inactive_user_cannot_login(auth_user) -> None:
+    session, auth, test_user = auth_user
+    user = session.scalar(select(User).where(User.email == test_user.email))
     assert user is not None
     user.is_active = False
     session.commit()
@@ -136,6 +151,6 @@ def test_inactive_user_cannot_login(auth_user, auth_settings: Settings) -> None:
     with pytest.raises(InvalidCredentialsError):
         auth.login(
             session,
-            email=settings.seed_dev_user_email,
-            password=settings.seed_dev_user_password,
+            email=test_user.email,
+            password=test_user.password,
         )

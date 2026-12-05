@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-admin{% endblock %}
+
+{% block body %}
+  <main class="admin-shell">
+    <header class="admin-header">
+      <div>
+        <p class="eyebrow">MediBot</p>
+        <h1>Administration</h1>
+        <p class="lede">Manage users and document uploads for downstream ingestion.</p>
+      </div>
+      <a class="btn btn-secondary" href="/chat">Back to chat</a>
+    </header>
+
+    {% if flash_message %}
+      <p class="admin-flash admin-flash-ok" role="status">{{ flash_message }}</p>
+    {% endif %}
+    {% if flash_error %}
+      <p class="admin-flash admin-flash-error" role="alert">{{ flash_error }}</p>
+    {% endif %}
+
+    <section class="admin-panel" aria-labelledby="upload-heading">
+      <h2 id="upload-heading">Upload document</h2>
+      <form
+        class="admin-upload-form"
+        method="post"
+        action="/admin/documents"
+        enctype="multipart/form-data"
+      >
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <label class="field">
+          <span>Title (optional)</span>
+          <input type="text" name="title" placeholder="Display title" />
+        </label>
+        <label class="field">
+          <span>Department</span>
+          <select name="department" required>
+            {% for department in departments %}
+              <option value="{{ department }}">{{ department }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field">
+          <span>Description (optional)</span>
+          <textarea name="description" rows="2" placeholder="Short summary for admins"></textarea>
+        </label>
+        <label class="field">
+          <span>Access classification</span>
+          <select name="access_classification" required>
+            {% for option in collections %}
+              <option value="{{ option.value }}">{{ option.label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field">
+          <span>File (PDF or DOCX)</span>
+          <input type="file" name="upload" accept=".pdf,.docx,application/pdf" required />
+        </label>
+        <button class="btn btn-primary" type="submit">Upload</button>
+      </form>
+    </section>
+
+    <section class="admin-panel" aria-labelledby="access-policy-heading">
+      <h2 id="access-policy-heading">Document access by role</h2>
+      <p class="form-note">
+        Roles may retrieve documents tagged with the selected access classifications (collections).
+      </p>
+      {% for role in known_roles %}
+        <form class="admin-access-form" method="post" action="/admin/access-policy">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <input type="hidden" name="role" value="{{ role }}" />
+          <fieldset class="admin-access-fieldset">
+            <legend>{{ role }}</legend>
+            <div class="admin-access-options">
+              {% for option in collections %}
+                {% set selected = access_grants_by_role.get(role, ()) %}
+                <label class="admin-access-option">
+                  <input
+                    type="checkbox"
+                    name="collections"
+                    value="{{ option.value }}"
+                    {% if option.value in selected %}checked{% endif %}
+                  />
+                  <span>{{ option.label }}</span>
+                </label>
+              {% endfor %}
+            </div>
+            <button class="btn btn-secondary" type="submit">Save {{ role }}</button>
+          </fieldset>
+        </form>
+      {% endfor %}
+    </section>
+
+    <section class="admin-panel" aria-labelledby="documents-heading">
+      <h2 id="documents-heading">Uploaded documents</h2>
+      {% if documents %}
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Department</th>
+                <th>Classification</th>
+                <th>Upload</th>
+                <th>Ingestion</th>
+                <th>Uploaded by</th>
+                <th>Size</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for document in documents %}
+                <tr>
+                  <td>
+                    <span class="admin-cell-title">{{ document.title }}</span>
+                    <span class="admin-cell-meta">{{ document.original_filename }}</span>
+                  </td>
+                  <td>{{ document.department }}</td>
+                  <td>{{ document.access_classification_label }}</td>
+                  <td><span class="status-pill">{{ document.upload_status }}</span></td>
+                  <td><span class="status-pill">{{ document.ingestion_status }}</span></td>
+                  <td>{{ document.uploaded_by_email or "—" }}</td>
+                  <td>{{ (document.file_size / 1024)|round(1) }} KB</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="form-note">No documents uploaded yet.</p>
+      {% endif %}
+    </section>
+
+    <section class="admin-panel" aria-labelledby="users-heading">
+      <h2 id="users-heading">Registered users</h2>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Department</th>
+              <th>Active</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in users %}
+              <tr>
+                <td>{{ row.full_name }}</td>
+                <td>{{ row.email }}</td>
+                <td>{{ row.role }}</td>
+                <td>{{ row.department }}</td>
+                <td>{{ "Yes" if row.is_active else "No" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+{% endblock %}

@@ -25,7 +25,7 @@ def test_user_context_from_user_row() -> None:
     user_id = uuid.uuid4()
     user = User(
         id=user_id,
-        email="maya.chen@medibot.local",
+        email="doctor@medibot.local",
         password_hash="x",
         full_name="Dr. Maya Chen",
         role="doctor",
@@ -35,6 +35,6 @@ def test_user_context_from_user_row() -> None:
     )
     context = user_context_from_user(user)
     assert context.user_id == user_id
-    assert context.email == "maya.chen@medibot.local"
+    assert context.email == "doctor@medibot.local"
     assert context.role == "doctor"
     assert context.department == "Clinical"

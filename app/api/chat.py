@@ -3,6 +3,7 @@
 from sqlalchemy.orm import Session
 
 from app.api._fixtures import phase1 as fixture
+from app.api.navigation import list_nav_items_for_user
 from app.models.user import User
 from app.schemas.chat import ChatConversation, ChatMessage, ChatSource, ChatUser
 from app.schemas.user_context import UserContext
@@ -24,10 +25,6 @@ def chat_user_from_context(db: Session, context: UserContext) -> ChatUser:
 
 def list_conversations() -> tuple[ChatConversation, ...]:
     return fixture.CONVERSATIONS
-
-
-def list_nav_items() -> tuple[tuple[str, str, str], ...]:
-    return fixture.NAV_ITEMS
 
 
 def get_conversation(conversation_id: str) -> ChatConversation:
@@ -137,7 +134,7 @@ def _workspace_shell(
         "active_conversation": active_conversation,
         "messages": messages,
         "conversations": list_conversations(),
-        "nav_items": list_nav_items(),
+        "nav_items": list_nav_items_for_user(user_context),
     }
     if page_title is not None:
         shell["title"] = page_title

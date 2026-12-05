@@ -2,7 +2,7 @@
 
 MediBot is a secure, role-based medical knowledge assistant built with retrieval-augmented generation (RAG). Users in clinical and administrative roles ask questions about documents they are authorized to access; the backend enforces that access **before** retrieved content is passed to an LLM.
 
-**Implementation status:** Phases 1–2 (UI, auth, sessions) and **Phase 3** (`UserContext` + centralized RBAC for document collections) are implemented in code; RAG/Qdrant are not.
+**Implementation status:** Phases 1–3 complete; **Phase 4** adds an **admin** dashboard (`/admin`, `admin` role), user listing, PDF/DOCX upload with department + access classification metadata, **role↔collection access policy** (`role_collection_grants` in PostgreSQL, editable on the admin page), and ingestion status tracking (no vector ingestion yet).
 
 ---
 
@@ -106,6 +106,16 @@ After migrations, set `SEED_DEV_USER_PASSWORD` in `.env` (never commit a real pa
 python -m app.db
 ```
 
+This prunes stray `@test.local` and non-canonical `@medibot.local` users (unless `SEED_DEV_PRUNE_EXTRANEOUS=false`), then ensures one shared-password login per role:
+
+| Email | Role |
+|-------|------|
+| `admin@medibot.local` | admin |
+| `doctor@medibot.local` | doctor |
+| `nurse@medibot.local` | nurse |
+| `billing@medibot.local` | billing_executive |
+| `technician@medibot.local` | technician |
+
 Re-running the command does not create duplicate users for the same email.
 
 The web app still runs without a database for Phase 1 UI; routes do not use PostgreSQL for login until Stage 5.
@@ -115,7 +125,7 @@ The web app still runs without a database for Phase 1 UI; routes do not use Post
 ```bash
 # Example (after seed + migrations)
 curl -i -c /tmp/cookies.txt -X POST http://127.0.0.1:8000/api/auth/login \
-  -d "email=maya.chen@medibot.local" -d "password=$SEED_DEV_USER_PASSWORD"
+  -d "email=admin@medibot.local" -d "password=$SEED_DEV_USER_PASSWORD"
 curl -b /tmp/cookies.txt http://127.0.0.1:8000/api/auth/me
 ```
 

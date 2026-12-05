@@ -34,7 +34,13 @@ def test_migrated_tables_exist() -> None:
     engine = get_engine()
     inspector = inspect(engine)
     tables = set(inspector.get_table_names())
-    assert {"users", "user_sessions", "alembic_version"}.issubset(tables)
+    assert {
+        "users",
+        "user_sessions",
+        "documents",
+        "role_collection_grants",
+        "alembic_version",
+    }.issubset(tables)
 
 
 def test_users_email_unique_index() -> None:

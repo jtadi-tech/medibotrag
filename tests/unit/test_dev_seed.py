@@ -6,46 +6,59 @@ from unittest.mock import MagicMock
 import pytest
 
 from app.core.config import Settings
-from app.db.dev_seed import SeedConfigurationError, seed_dev_user
+from app.db.dev_seed import (
+    DEV_SEED_ACCOUNTS,
+    SeedConfigurationError,
+    ensure_dev_user,
+    seed_dev_users,
+)
 from app.models.user import User
-
-
-def _settings(**overrides: object) -> Settings:
-    base = {
-        "_env_file": None,
-        "seed_dev_user_email": "seed.test@medibot.local",
-        "seed_dev_user_password": "unit-test-password",
-        "seed_dev_user_full_name": "Seed Test",
-        "seed_dev_user_role": "doctor",
-        "seed_dev_user_department": "Clinical",
-        "seed_dev_user_initials": "ST",
-    }
-    base.update(overrides)
-    return Settings(**base)
 
 
 def test_seed_requires_password() -> None:
     session = MagicMock()
     with pytest.raises(SeedConfigurationError):
-        seed_dev_user(session, settings=_settings(seed_dev_user_password=""))
+        seed_dev_users(session, settings=Settings(_env_file=None, seed_dev_user_password=""))
 
 
-def test_seed_skips_when_user_already_exists() -> None:
+def test_seed_dev_users_uses_all_role_accounts() -> None:
+    session = MagicMock()
+    session.scalar.return_value = None
+
+    results = seed_dev_users(
+        session,
+        settings=Settings(_env_file=None, seed_dev_user_password="unit-test-password"),
+    )
+
+    assert len(results) == len(DEV_SEED_ACCOUNTS)
+    assert session.add.call_count == len(DEV_SEED_ACCOUNTS)
+    assert session.commit.call_count == len(DEV_SEED_ACCOUNTS)
+
+
+def test_ensure_dev_user_skips_when_user_already_exists() -> None:
     existing_id = uuid.uuid4()
     existing = User(
         id=existing_id,
-        email="seed.test@medibot.local",
+        email="doctor@medibot.local",
         password_hash="x",
-        full_name="Seed Test",
+        full_name="Doctor User",
         role="doctor",
         department="Clinical",
-        initials="ST",
+        initials="DR",
         is_active=True,
     )
     session = MagicMock()
     session.scalar.return_value = existing
 
-    result = seed_dev_user(session, settings=_settings())
+    result = ensure_dev_user(
+        session,
+        email="doctor@medibot.local",
+        password="unit-test-password",
+        full_name="Doctor User",
+        role="doctor",
+        department="Clinical",
+        initials="DR",
+    )
 
     assert result.created is False
     assert result.user_id == existing_id

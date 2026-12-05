@@ -23,17 +23,16 @@ class Settings(BaseSettings):
         "postgresql+psycopg://medibot:medibot@127.0.0.1:5432/medibot"
     )
 
-    seed_dev_user_email: str = "maya.chen@medibot.local"
     seed_dev_user_password: str = ""
-    seed_dev_user_full_name: str = "Dr. Maya Chen"
-    seed_dev_user_role: str = "doctor"
-    seed_dev_user_department: str = "Clinical"
-    seed_dev_user_initials: str = "MC"
+    seed_dev_prune_extraneous: bool = True
 
     session_ttl_seconds: int = 60 * 60 * 24 * 14
     session_cookie_name: str = "medibot_session"
     csrf_cookie_name: str = "medibot_csrf"
     session_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
+
+    document_upload_dir: str = "data/uploads"
+    document_max_upload_bytes: int = 20 * 1024 * 1024
 
     @computed_field  # type: ignore[prop-decorator]
     @property

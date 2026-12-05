@@ -3,24 +3,39 @@
 import sys
 
 from app.core.config import settings
-from app.db.dev_seed import SeedConfigurationError, seed_dev_user
+from app.db.dev_seed import SeedConfigurationError, prune_extraneous_dev_users, seed_dev_users
 from app.db.session import get_session_factory
+from app.services.access_policy import ensure_default_grants
 
 
 def main() -> int:
     session = get_session_factory()()
     try:
-        result = seed_dev_user(session, settings=settings)
+        if settings.seed_dev_prune_extraneous:
+            removed = prune_extraneous_dev_users(session)
+            if removed:
+                print(f"Removed {removed} non-canonical development user(s).")
+
+        results = seed_dev_users(session, settings=settings)
+        grants_added = ensure_default_grants(session)
+        if grants_added:
+            print(f"Added {grants_added} default role-collection grant(s).")
     except SeedConfigurationError as exc:
         print(str(exc), file=sys.stderr)
         return 1
     finally:
         session.close()
 
-    if result.created:
+    created = [r for r in results if r.created]
+    existing = [r for r in results if not r.created]
+
+    for result in created:
         print(f"Created development user: {result.email}")
-    else:
+    for result in existing:
         print(f"Development user already exists: {result.email}")
+
+    if not created and not existing:
+        print("No development users configured.")
     return 0
 
 

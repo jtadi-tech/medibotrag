@@ -8,8 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 
 from app.core.config import settings
-from app.core.config import Settings
-from app.db.dev_seed import seed_dev_user
+from app.db.dev_seed import ensure_dev_user
 from app.db.session import get_engine, get_session_factory
 from app.main import create_app
 from app.models.user import User
@@ -41,11 +40,16 @@ pytestmark = [
 def api_client(monkeypatch: pytest.MonkeyPatch):
     email = f"pytest-api-{uuid.uuid4()}@test.local"
     password = "api-integration-password"
-    monkeypatch.setenv("SEED_DEV_USER_EMAIL", email)
-    monkeypatch.setenv("SEED_DEV_USER_PASSWORD", password)
-
     session = get_session_factory()()
-    seed_dev_user(session, settings=Settings(_env_file=None))
+    ensure_dev_user(
+        session,
+        email=email,
+        password=password,
+        full_name="API Test User",
+        role="doctor",
+        department="Clinical",
+        initials="AP",
+    )
     session.close()
 
     client = TestClient(create_app())

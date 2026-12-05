@@ -1,6 +1,5 @@
 """Development seed against PostgreSQL."""
 
-import os
 import uuid
 
 import pytest
@@ -9,7 +8,13 @@ from sqlalchemy.exc import OperationalError
 
 from app.core.config import Settings
 from app.core.passwords import verify_password
-from app.db.dev_seed import count_users_with_email, seed_dev_user
+from app.db.dev_seed import (
+    CANONICAL_DEV_EMAILS,
+    count_users_with_email,
+    ensure_dev_user,
+    prune_extraneous_dev_users,
+    seed_dev_users,
+)
 from app.db.session import get_engine, get_session_factory
 from app.models.user import User
 
@@ -34,21 +39,29 @@ pytestmark = [
 ]
 
 
-@pytest.fixture
-def seed_settings(monkeypatch: pytest.MonkeyPatch) -> Settings:
-    email = f"pytest-seed-{uuid.uuid4()}@test.local"
-    monkeypatch.setenv("SEED_DEV_USER_EMAIL", email)
-    monkeypatch.setenv("SEED_DEV_USER_PASSWORD", "integration-test-password")
-    monkeypatch.delenv("SEED_DEV_USER_FULL_NAME", raising=False)
-    return Settings(_env_file=None)
-
-
-def test_seed_dev_user_is_idempotent(seed_settings: Settings) -> None:
+def test_ensure_dev_user_is_idempotent() -> None:
     session = get_session_factory()()
-    email = seed_settings.seed_dev_user_email
+    email = f"pytest-seed-{uuid.uuid4()}@test.local"
+    password = "integration-test-password"
     try:
-        first = seed_dev_user(session, settings=seed_settings)
-        second = seed_dev_user(session, settings=seed_settings)
+        first = ensure_dev_user(
+            session,
+            email=email,
+            password=password,
+            full_name="Seed Test",
+            role="doctor",
+            department="Clinical",
+            initials="ST",
+        )
+        second = ensure_dev_user(
+            session,
+            email=email,
+            password=password,
+            full_name="Seed Test",
+            role="doctor",
+            department="Clinical",
+            initials="ST",
+        )
 
         assert first.created is True
         assert second.created is False
@@ -57,13 +70,29 @@ def test_seed_dev_user_is_idempotent(seed_settings: Settings) -> None:
 
         user = session.scalar(select(User).where(User.email == email))
         assert user is not None
-        assert verify_password(
-            os.environ["SEED_DEV_USER_PASSWORD"],
-            user.password_hash,
-        )
+        assert verify_password(password, user.password_hash)
     finally:
         user = session.scalar(select(User).where(User.email == email))
         if user is not None:
             session.delete(user)
             session.commit()
+        session.close()
+
+
+def test_seed_dev_users_creates_canonical_role_accounts() -> None:
+    session = get_session_factory()()
+    password = "integration-role-seed-password"
+    try:
+        prune_extraneous_dev_users(session)
+        results = seed_dev_users(
+            session,
+            settings=Settings(
+                _env_file=None,
+                seed_dev_user_password=password,
+            ),
+        )
+        assert len(results) == len(CANONICAL_DEV_EMAILS)
+        emails = {result.email for result in results}
+        assert emails == set(CANONICAL_DEV_EMAILS)
+    finally:
         session.close()
