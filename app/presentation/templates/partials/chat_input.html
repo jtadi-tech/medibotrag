@@ -1,0 +1,21 @@
+<form
+  class="composer"
+  hx-post="/htmx/messages"
+  hx-target="#transcript"
+  hx-swap="beforeend"
+  hx-on::after-request="window.MediBot.afterSend(this)"
+>
+  <label class="sr-only" for="message">Message MediBot</label>
+  <textarea
+    id="message"
+    name="message"
+    rows="1"
+    required
+    placeholder="Ask a question about authorized clinical documents…"
+    data-autogrow
+  ></textarea>
+  <button class="btn btn-primary send-btn" type="submit" title="Send">
+    <i data-lucide="send"></i>
+    <span class="label">Send</span>
+  </button>
+</form>

@@ -1,0 +1,11 @@
+<section class="profile" aria-label="User profile">
+  <div class="avatar" aria-hidden="true">{{ user.initials }}</div>
+  <div class="profile-copy">
+    <p class="profile-name">{{ user.name }}</p>
+    <p class="profile-meta">{{ user.role }} · {{ user.department }}</p>
+  </div>
+  <a class="icon-btn" href="/logout" title="Log out">
+    <i data-lucide="log-out"></i>
+    <span class="sr-only">Log out</span>
+  </a>
+</section>

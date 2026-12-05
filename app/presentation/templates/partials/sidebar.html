@@ -1,0 +1,68 @@
+<aside class="sidebar" id="sidebar" aria-label="Application">
+  <div class="sidebar-top">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <i data-lucide="activity"></i>
+      </span>
+      <div class="brand-text">
+        <p class="brand-name">MediBot</p>
+        <p class="brand-tagline">Clinical workspace</p>
+      </div>
+    </div>
+    <button
+      class="icon-btn sidebar-toggle"
+      type="button"
+      data-sidebar-toggle
+      aria-controls="sidebar"
+      aria-expanded="true"
+      title="Collapse sidebar"
+    >
+      <i data-lucide="panel-left"></i>
+    </button>
+  </div>
+
+  <button
+    class="btn btn-primary btn-block new-chat"
+    type="button"
+    hx-post="/htmx/conversations"
+    hx-target="#workspace"
+    hx-swap="outerHTML"
+  >
+    <i data-lucide="plus"></i>
+    <span class="label">New conversation</span>
+  </button>
+
+  <nav class="sidebar-nav" aria-label="Placeholder navigation">
+    {% for icon, label, state in nav_items %}
+      <a class="nav-item {% if state %}is-active{% endif %}" href="/chat">
+        <i data-lucide="{{ icon }}"></i>
+        <span class="label">{{ label }}</span>
+      </a>
+    {% endfor %}
+  </nav>
+
+  <section class="history" aria-labelledby="history-heading">
+    <h2 id="history-heading">Conversation history</h2>
+    <ul class="history-list" id="conversation-list">
+      {% for conversation in conversations %}
+        <li>
+          <button
+            class="history-item {% if conversation.id == active_conversation.id %}is-active{% endif %}"
+            type="button"
+            hx-get="/htmx/conversations/{{ conversation.id }}"
+            hx-target="#workspace"
+            hx-swap="outerHTML"
+          >
+            <i data-lucide="message-circle"></i>
+            <span>
+              <span class="history-title">{{ conversation.title }}</span>
+              <span class="history-preview">{{ conversation.updated }} · {{ conversation.preview }}</span>
+            </span>
+          </button>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  {% include "partials/user_profile.html" %}
+</aside>

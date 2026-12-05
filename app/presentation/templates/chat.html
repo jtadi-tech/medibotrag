@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-app{% endblock %}
+
+{% block body %}
+  <div class="app-shell" id="app-shell">
+    <div class="sidebar-backdrop" data-sidebar-close hidden></div>
+    {% include "partials/sidebar.html" %}
+    {% include "partials/workspace.html" %}
+  </div>
+{% endblock %}

@@ -1,0 +1,31 @@
+<article class="message message-{{ message.role }}">
+  <div class="message-avatar" aria-hidden="true">
+    {% if message.role == "user" %}
+      {{ user.initials if user is defined else "You" }}
+    {% else %}
+      <i data-lucide="activity"></i>
+    {% endif %}
+  </div>
+  <div class="message-body">
+    <p class="message-author">
+      {% if message.role == "user" %}You{% else %}MediBot{% endif %}
+    </p>
+    <div class="message-content">{{ message.content }}</div>
+    {% if message.role == "assistant" and message.sources %}
+      <details class="sources">
+        <summary>
+          <i data-lucide="file-text"></i>
+          {{ message.sources|length }} source{% if message.sources|length != 1 %}s{% endif %}
+        </summary>
+        <ul>
+          {% for source in message.sources %}
+            <li>
+              <strong>{{ source.title }}</strong>
+              <span>{{ source.location }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </details>
+    {% endif %}
+  </div>
+</article>

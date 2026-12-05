@@ -1,0 +1,32 @@
+<article class="message message-user">
+  <div class="message-avatar" aria-hidden="true">You</div>
+  <div class="message-body">
+    <p class="message-author">You</p>
+    <div class="message-content">{{ user_message }}</div>
+  </div>
+</article>
+<article class="message message-assistant">
+  <div class="message-avatar" aria-hidden="true">
+    <i data-lucide="activity"></i>
+  </div>
+  <div class="message-body">
+    <p class="message-author">MediBot</p>
+    <div class="message-content">{{ assistant_message }}</div>
+    {% if sources %}
+      <details class="sources">
+        <summary>
+          <i data-lucide="file-text"></i>
+          {{ sources|length }} source{% if sources|length != 1 %}s{% endif %}
+        </summary>
+        <ul>
+          {% for source in sources %}
+            <li>
+              <strong>{{ source.title }}</strong>
+              <span>{{ source.location }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </details>
+    {% endif %}
+  </div>
+</article>

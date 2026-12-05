@@ -1,0 +1,30 @@
+<main class="workspace" id="workspace">
+  <header class="workspace-header">
+    <button
+      class="icon-btn mobile-sidebar-toggle"
+      type="button"
+      data-sidebar-toggle
+      aria-controls="sidebar"
+      aria-expanded="false"
+      title="Open sidebar"
+    >
+      <i data-lucide="menu"></i>
+    </button>
+    <div>
+      <p class="eyebrow">Conversation</p>
+      <h1>{{ active_conversation.title }}</h1>
+    </div>
+  </header>
+
+  <section class="transcript" id="transcript" aria-live="polite">
+    {% if messages %}
+      {% for message in messages %}
+        {% include "partials/message.html" %}
+      {% endfor %}
+    {% else %}
+      {% include "partials/empty_state.html" %}
+    {% endif %}
+  </section>
+
+  {% include "partials/chat_input.html" %}
+</main>
