@@ -71,6 +71,36 @@ The UI should not be responsible for determining whether a user is authenticated
 
 Those decisions belong to the backend.
 
+4.1.1 UI Data Boundary (Locked Rule)
+
+Status: Accepted
+
+Templates, partials, static assets and client-side presentation scripts must not import or define application data sources.
+
+The UI layer must not:
+
+Import mock modules, seed data, database clients or ORM models.
+Decide which user, role, department or conversation list is shown based on hard-coded fixtures in templates.
+Call PostgreSQL or embed seed-user knowledge in Jinja.
+
+The UI only renders context supplied by the request handler (for example user, conversations, messages, nav_items).
+
+All data, including development placeholders and seeded users, is produced behind the Chat API / controller boundary (services, repositories or a dedicated view-data layer called from routes). Seed commands and migrations run in the backend only; they are never referenced from templates.
+
+Phase 1 fixtures live in app.api._fixtures.phase1 and are exposed only through app.api.chat. Presentation routes import app.api.chat only.
+
+4.1.2 Sidebar Navigation Placeholders
+
+The sidebar lists four items. Only Conversations is functional in Phase 1.
+
+Item	Phase 1 behavior	Intended later use
+Conversations	Active chat workspace	Chat history and new conversations
+Documents	Placeholder link	Future browse of authorized document libraries
+Guidelines	Placeholder link	Future policy and clinical guideline corpora
+Protocols	Placeholder link	Future department protocols and pathways
+
+Role-based navigation (Phase 5+): the backend builds nav_items per authenticated user. For example, clinical roles may see Guidelines and Protocols; billing may emphasize Documents; some items may be omitted entirely. Templates keep a single loop over nav_items; only the list content changes. No role checks in Jinja.
+
 4.2 HTMX Layer
 
 HTMX provides HTML-driven HTTP interactions.
@@ -91,15 +121,19 @@ The backend remains responsible for security and business logic.
 
 The Chat API handles chat-related requests and coordinates the relevant application logic.
 
+In this codebase, Chat API responsibilities live in presentation route modules and future app/api endpoints: they accept HTTP requests, invoke services, and return HTML or JSON. They are the only layer that assemble view context for the UI.
+
 Responsibilities:
 
-Accept incoming chat requests.
+Accept incoming chat and page requests.
 Validate request payloads.
+Resolve the current user, conversations, messages and navigation from services (PostgreSQL, sessions, authorization), never from templates.
 Execute chat-related business logic.
-Return appropriate responses.
+Return appropriate responses (full pages or HTMX fragments).
 Integrate with authentication and authorization once those layers are introduced.
+Expose seeded or mock data only through the same handlers/services used in production-shaped code paths during development.
 
-Existing Chat API functionality should remain stable while subsequent architectural layers are added.
+Existing Chat API request/response contracts (URLs, HTMX targets, partial shapes) should remain stable while subsequent architectural layers are added. Implementation behind those endpoints may change from mocks to database-backed services without redesigning the UI.
 
 4.4 Authentication Layer
 

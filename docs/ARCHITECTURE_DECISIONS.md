@@ -263,7 +263,50 @@ Prevents authentication logic from becoming coupled to business permissions.
 Makes protected resource policies easier to maintain.
 Allows authorization rules to evolve independently.
 Improves testability.
-10. Cross-Questions and Architectural Concerns
+10. Decision 008: Chat API Owns All View Data (No Mocks or Seeds in the UI)
+
+Status: Accepted
+
+Date: 2025-12-05
+
+Context
+
+Incremental phases should not require redesigning the Phase 1 UI. At the same time, mock users, seeded users and placeholder conversations must not live in templates or static presentation code. Development data must follow the same delivery path as production data.
+
+Discussion
+
+If Jinja or static assets import mock modules, every later phase leaks persistence and auth into the UI layer.
+
+Seed users belong to database initialization or management commands, not to the presentation tree.
+
+The user sees whatever the Chat API (route handler plus service) puts in template context.
+
+Decision
+
+Lock the following rules:
+
+Templates and partials render only handler-supplied context. No mock, seed or ORM imports in the UI layer.
+Mock and seeded data are served only through Chat API / controller code paths that call services or repositories.
+Phase 2+ replaces mock service implementations with PostgreSQL-backed implementations without changing template markup or HTMX contracts.
+Sidebar nav_items, user profile fields and conversation lists are assembled on the server per request (later: per UserContext and role).
+
+Rationale
+
+Preserves a stable presentation layer across phases.
+Keeps seed and mock concerns testable behind APIs.
+Aligns with backend-enforced identity and authorization.
+Prevents duplicate sources of truth (mock.py in routes vs templates).
+
+Implementation status
+
+Implemented: presentation routes call app.api.chat only; Phase 1 fixtures are confined to app.api._fixtures.phase1.
+
+Consequences
+
+New UI-facing data requires a handler and service method, not a new template import.
+Documentation and reviews should reject mock or seed references under templates/ or static/ except static display copies with no domain data.
+
+11. Cross-Questions and Architectural Concerns
 
 The following questions shaped the architectural discussion:
 
@@ -275,7 +318,7 @@ Will the browser automatically send cookies?	Yes, for applicable requests accord
 Should authentication be introduced before PostgreSQL?	The implementation can be staged, but the final session persistence design must account for the database.
 Should credentials be stored in localStorage?	Prefer HttpOnly cookies with server-managed sessions instead.
 Should all architectural layers be implemented together?	No. Introduce and validate them incrementally.
-11. Consolidated Architectural Direction
+12. Consolidated Architectural Direction
 
 The current architectural direction is based on the following principles:
 
@@ -288,7 +331,8 @@ Server-managed sessions.
 PostgreSQL for persistent application and session data.
 Clear separation between authentication and authorization.
 Preservation of existing UI and Chat API functionality.
-12. Future Decision Records
+Chat API / services own all view data; UI templates never import mocks or seeds.
+13. Future Decision Records
 
 Significant future decisions should be documented using the following template.
 
@@ -326,7 +370,7 @@ Implementation Status
 
 Has the decision been implemented and verified?
 
-13. Maintenance Guidelines
+14. Maintenance Guidelines
 
 Update this document whenever:
 
