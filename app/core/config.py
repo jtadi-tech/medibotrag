@@ -1,3 +1,6 @@
+from typing import Literal
+
+from pydantic import computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,6 +31,14 @@ class Settings(BaseSettings):
     seed_dev_user_initials: str = "MC"
 
     session_ttl_seconds: int = 60 * 60 * 24 * 14
+    session_cookie_name: str = "medibot_session"
+    csrf_cookie_name: str = "medibot_csrf"
+    session_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def session_cookie_secure(self) -> bool:
+        return self.app_env == "production"
 
 
 settings = Settings()

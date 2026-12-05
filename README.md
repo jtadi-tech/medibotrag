@@ -110,7 +110,14 @@ Re-running the command does not create duplicate users for the same email.
 
 The web app still runs without a database for Phase 1 UI; routes do not use PostgreSQL for login until Stage 5.
 
-**Phase 2 Stage 3:** `AuthenticationService` in `app/services/authentication.py` handles login, session validation, logout, and expiry (no cookies or UI wiring yet).
+**Phase 2 Stage 3–4:** `AuthenticationService` plus `/api/auth/login`, `/api/auth/logout`, and protected `GET /api/auth/me` with HttpOnly session cookies and CSRF on logout. Login page and chat remain Phase 1 placeholders until Stage 5.
+
+```bash
+# Example (after seed + migrations)
+curl -i -c /tmp/cookies.txt -X POST http://127.0.0.1:8000/api/auth/login \
+  -d "email=maya.chen@medibot.local" -d "password=$SEED_DEV_USER_PASSWORD"
+curl -b /tmp/cookies.txt http://127.0.0.1:8000/api/auth/me
+```
 
 ---
 
