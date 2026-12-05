@@ -1,40 +1,8 @@
-"""Placeholder user and conversation data for Phase 1 UI development."""
+"""Phase 1 fixture store. Not imported outside app.api."""
 
-from dataclasses import dataclass
+from app.schemas.chat import ChatConversation, ChatMessage, ChatSource, ChatUser
 
-
-@dataclass(frozen=True)
-class MockUser:
-    name: str
-    email: str
-    role: str
-    department: str
-    initials: str
-
-
-@dataclass(frozen=True)
-class MockSource:
-    title: str
-    location: str
-
-
-@dataclass(frozen=True)
-class MockMessage:
-    role: str
-    content: str
-    sources: tuple[MockSource, ...] = ()
-
-
-@dataclass(frozen=True)
-class MockConversation:
-    id: str
-    title: str
-    preview: str
-    updated: str
-    messages: tuple[MockMessage, ...] = ()
-
-
-MOCK_USER = MockUser(
+CURRENT_USER = ChatUser(
     name="Dr. Maya Chen",
     email="maya.chen@medibot.local",
     role="doctor",
@@ -42,18 +10,18 @@ MOCK_USER = MockUser(
     initials="MC",
 )
 
-MOCK_CONVERSATIONS: tuple[MockConversation, ...] = (
-    MockConversation(
+CONVERSATIONS: tuple[ChatConversation, ...] = (
+    ChatConversation(
         id="conv-hypertension",
         title="Hypertension follow-up",
         preview="Outpatient BP targets and medication review",
         updated="Today",
         messages=(
-            MockMessage(
+            ChatMessage(
                 role="user",
                 content="What is the follow-up protocol after starting a new antihypertensive?",
             ),
-            MockMessage(
+            ChatMessage(
                 role="assistant",
                 content=(
                     "Reassess blood pressure within 2–4 weeks of starting or changing "
@@ -62,23 +30,23 @@ MOCK_CONVERSATIONS: tuple[MockConversation, ...] = (
                     "symptoms of hypotension or hypertensive urgency."
                 ),
                 sources=(
-                    MockSource("Clinical Protocol CP-12: Hypertension", "pp. 4–6"),
-                    MockSource("Outpatient Cardiology Pathway", "section 3.1"),
+                    ChatSource("Clinical Protocol CP-12: Hypertension", "pp. 4–6"),
+                    ChatSource("Outpatient Cardiology Pathway", "section 3.1"),
                 ),
             ),
         ),
     ),
-    MockConversation(
+    ChatConversation(
         id="conv-mri",
         title="MRI contrast guidance",
         preview="eGFR thresholds before gadolinium",
         updated="Yesterday",
         messages=(
-            MockMessage(
+            ChatMessage(
                 role="user",
                 content="When should we hold gadolinium-based contrast?",
             ),
-            MockMessage(
+            ChatMessage(
                 role="assistant",
                 content=(
                     "Screen renal function before group I agents. Use caution when eGFR "
@@ -86,38 +54,36 @@ MOCK_CONVERSATIONS: tuple[MockConversation, ...] = (
                     "document shared decision-making for patients on dialysis."
                 ),
                 sources=(
-                    MockSource("Imaging Safety Manual", "chapter 7"),
-                    MockSource("Nephrology Contrast Advisory", "2024 update"),
+                    ChatSource("Imaging Safety Manual", "chapter 7"),
+                    ChatSource("Nephrology Contrast Advisory", "2024 update"),
                 ),
             ),
         ),
     ),
-    MockConversation(
+    ChatConversation(
         id="conv-auth",
         title="Insurance pre-authorization",
         preview="Required documents for elective imaging",
         updated="Mon",
         messages=(
-            MockMessage(
+            ChatMessage(
                 role="user",
                 content="Which documents are typically needed for elective MRI pre-authorization?",
             ),
-            MockMessage(
+            ChatMessage(
                 role="assistant",
                 content=(
                     "Most payers request the order, relevant clinic notes, prior imaging "
                     "results, and a statement of medical necessity. Include laterality, "
                     "suspected diagnosis, and why a lower-cost study is insufficient."
                 ),
-                sources=(
-                    MockSource("Billing Playbook: Imaging Auth", "checklist A"),
-                ),
+                sources=(ChatSource("Billing Playbook: Imaging Auth", "checklist A"),),
             ),
         ),
     ),
 )
 
-NEW_CONVERSATION = MockConversation(
+NEW_CONVERSATION = ChatConversation(
     id="conv-new",
     title="New conversation",
     preview="Start asking about authorized documents",

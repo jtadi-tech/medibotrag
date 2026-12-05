@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from app.presentation.mock import MOCK_CONVERSATIONS, MOCK_USER, NAV_ITEMS
+from app.api import chat as chat_api
 from app.presentation.templating import templates
 
 router = APIRouter()
@@ -17,7 +17,7 @@ async def login_page(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(
         request=request,
         name="login.html",
-        context={"title": "Sign in"},
+        context=chat_api.login_page_context(),
     )
 
 
@@ -29,18 +29,10 @@ async def login_submit() -> RedirectResponse:
 
 @router.get("/chat", response_class=HTMLResponse)
 async def chat_page(request: Request) -> HTMLResponse:
-    active = MOCK_CONVERSATIONS[0]
     return templates.TemplateResponse(
         request=request,
         name="chat.html",
-        context={
-            "title": "Conversations",
-            "user": MOCK_USER,
-            "conversations": MOCK_CONVERSATIONS,
-            "active_conversation": active,
-            "messages": active.messages,
-            "nav_items": NAV_ITEMS,
-        },
+        context=chat_api.chat_page_context(),
     )
 
 

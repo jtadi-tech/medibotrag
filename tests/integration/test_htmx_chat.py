@@ -1,10 +1,11 @@
 from fastapi.testclient import TestClient
 
 
-def test_send_message_returns_placeholder_pair(client: TestClient) -> None:
+def test_send_message_returns_assistant_only(client: TestClient) -> None:
     response = client.post("/htmx/messages", data={"message": "What is the protocol?"})
     assert response.status_code == 200
-    assert "What is the protocol?" in response.text
+    assert "What is the protocol?" not in response.text
+    assert "message-assistant" in response.text
     assert "placeholder reply" in response.text
     assert "Placeholder source" in response.text
 
