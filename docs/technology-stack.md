@@ -33,7 +33,7 @@ MediBot is a **security-sensitive, server-rendered** application: document acces
 | ORM | **SQLAlchemy** | De facto Python ORM; works well with FastAPI and Alembic. Keeps data access out of route handlers via repositories/session patterns. |
 | Migrations | **Alembic** | Versioned schema changes aligned with SQLAlchemy models; required for repeatable deploys and team increments. |
 
-*Not installed in Phase 1; added when Phase 2 starts.*
+*Introduced in Phase 2 Stage 1 (SQLAlchemy, Alembic, psycopg). Authentication and session logic are not wired to routes yet.*
 
 ---
 
@@ -79,6 +79,9 @@ MediBot is a **security-sensitive, server-rendered** application: document acces
 | `pydantic-settings` | Loading `Settings` from `.env` |
 | `httpx` | HTTP client used by FastAPI’s test client stack |
 | `pytest` | Test runner |
+| `sqlalchemy` | ORM and database connectivity (Phase 2+) |
+| `alembic` | Schema migrations (Phase 2+) |
+| `psycopg[binary]` | PostgreSQL driver for SQLAlchemy (Phase 2+) |
 
 Versions are pinned with compatible upper bounds to reduce surprise upgrades during incremental phases.
 

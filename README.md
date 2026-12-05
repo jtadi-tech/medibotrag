@@ -2,7 +2,7 @@
 
 MediBot is a secure, role-based medical knowledge assistant built with retrieval-augmented generation (RAG). Users in clinical and administrative roles ask questions about documents they are authorized to access; the backend enforces that access **before** retrieved content is passed to an LLM.
 
-**Implementation status:** Phase 1 — application foundation and UI (mock user and conversations). Authentication, PostgreSQL, RBAC, and RAG are not implemented yet.
+**Implementation status:** Phase 1 UI complete; **Phase 2 Stage 1** adds PostgreSQL schema and migrations (no authentication yet).
 
 ---
 
@@ -70,6 +70,35 @@ docker compose up --build
 ```
 
 Application listens on [http://127.0.0.1:8000](http://127.0.0.1:8000).
+
+### Database (Phase 2 Stage 1+)
+
+Start PostgreSQL only:
+
+```bash
+docker compose up -d db
+```
+
+Install dependencies, set `DATABASE_URL` in `.env` (see `.env.example`), then apply migrations:
+
+```bash
+pip install -r requirements.txt
+alembic upgrade head
+```
+
+Verify tables:
+
+```bash
+docker compose exec db psql -U medibot -d medibot -c "\dt"
+```
+
+Optional: run Postgres-backed tests after migrating:
+
+```bash
+pytest tests/integration/test_database_schema.py
+```
+
+The web app still runs without a database for Phase 1 UI; routes do not use PostgreSQL until later Stage 2+ work.
 
 ---
 

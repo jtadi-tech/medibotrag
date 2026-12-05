@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     host: str = "127.0.0.1"
     port: int = 8000
     chat_reply_delay_seconds: float = 1.5
+    database_url: str = (
+        "postgresql+psycopg://medibot:medibot@127.0.0.1:5432/medibot"
+    )
 
 
 settings = Settings()
