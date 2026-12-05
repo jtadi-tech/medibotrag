@@ -687,6 +687,10 @@ a {
   font-size: 0.85rem;
 }
 
+.admin-cell-error {
+  color: #9b2c2c;
+}
+
 .status-pill {
   display: inline-block;
   padding: 0.15rem 0.5rem;

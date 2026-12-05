@@ -105,7 +105,9 @@
                 <th>Upload</th>
                 <th>Ingestion</th>
                 <th>Uploaded by</th>
+                <th>Parsed</th>
                 <th>Size</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -114,13 +116,37 @@
                   <td>
                     <span class="admin-cell-title">{{ document.title }}</span>
                     <span class="admin-cell-meta">{{ document.original_filename }}</span>
+                    {% if document.ingestion_error %}
+                      <span class="admin-cell-meta admin-cell-error">{{ document.ingestion_error }}</span>
+                    {% endif %}
                   </td>
                   <td>{{ document.department }}</td>
                   <td>{{ document.access_classification_label }}</td>
                   <td><span class="status-pill">{{ document.upload_status }}</span></td>
-                  <td><span class="status-pill">{{ document.ingestion_status }}</span></td>
+                  <td>
+                    <span class="status-pill">{{ document.ingestion_status }}</span>
+                    {% if document.latest_job_started_at %}
+                      <span class="admin-cell-meta">Started {{ document.latest_job_started_at }}</span>
+                    {% endif %}
+                    {% if document.latest_job_completed_at %}
+                      <span class="admin-cell-meta">Done {{ document.latest_job_completed_at }}</span>
+                    {% endif %}
+                  </td>
                   <td>{{ document.uploaded_by_email or "—" }}</td>
+                  <td>{{ "Yes" if document.has_parsed_content else "No" }}</td>
                   <td>{{ (document.file_size / 1024)|round(1) }} KB</td>
+                  <td>
+                    {% if document.can_start_ingestion %}
+                      <form method="post" action="/admin/documents/{{ document.id }}/ingest">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                        <button class="btn btn-secondary" type="submit">
+                          {% if document.ingestion_status == "failed" %}Retry ingestion{% else %}Start ingestion{% endif %}
+                        </button>
+                      </form>
+                    {% else %}
+                      <span class="form-note">—</span>
+                    {% endif %}
+                  </td>
                 </tr>
               {% endfor %}
             </tbody>

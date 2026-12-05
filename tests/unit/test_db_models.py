@@ -5,8 +5,11 @@ from sqlalchemy import inspect
 from app.db.base import Base
 from app.models import (
     Document,
+    DocumentExtraction,
+    DocumentIngestionJob,
     DocumentIngestionStatus,
     DocumentUploadStatus,
+    IngestionJobStatus,
     RoleCollectionGrant,
     User,
     UserSession,
@@ -20,6 +23,8 @@ def test_orm_tables_registered_in_metadata() -> None:
         "user_sessions",
         "documents",
         "role_collection_grants",
+        "document_ingestion_jobs",
+        "document_extractions",
     }
 
 

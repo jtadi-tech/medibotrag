@@ -1,3 +1,4 @@
+import uuid
 from typing import Annotated
 from urllib.parse import quote
 
@@ -15,6 +16,8 @@ from app.schemas.user_context import UserContext
 from app.services.document_storage import DocumentUploadError, save_upload
 from app.services.access_policy import AccessPolicyError, replace_grants_for_role
 from app.services.documents import DocumentValidationError, create_document_record
+from app.services.ingestion.errors import IngestionServiceError
+from app.services.ingestion.jobs import enqueue_ingestion
 
 router = APIRouter(prefix="/admin", include_in_schema=False)
 
@@ -99,5 +102,28 @@ async def update_access_policy(
         )
     return RedirectResponse(
         url=f"{redirect_base}?msg=Access+policy+updated",
+        status_code=303,
+    )
+
+
+@router.post("/documents/{document_id}/ingest", response_class=HTMLResponse)
+async def start_document_ingestion(
+    request: Request,
+    document_id: uuid.UUID,
+    csrf_token: str = Form(...),
+    db: Session = Depends(get_db),
+    admin: UserContext = Depends(require_admin_user),
+) -> Response:
+    verify_csrf_form(request, csrf_token)
+    redirect_base = "/admin"
+    try:
+        enqueue_ingestion(db, document_id=document_id, requested_by=admin)
+    except IngestionServiceError as exc:
+        return RedirectResponse(
+            url=f"{redirect_base}?error={quote(str(exc))}",
+            status_code=303,
+        )
+    return RedirectResponse(
+        url=f"{redirect_base}?msg=Ingestion+queued",
         status_code=303,
     )

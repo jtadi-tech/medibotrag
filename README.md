@@ -2,7 +2,7 @@
 
 MediBot is a secure, role-based medical knowledge assistant built with retrieval-augmented generation (RAG). Users in clinical and administrative roles ask questions about documents they are authorized to access; the backend enforces that access **before** retrieved content is passed to an LLM.
 
-**Implementation status:** Phases 1–3 complete; **Phase 4** adds an **admin** dashboard (`/admin`, `admin` role), user listing, PDF/DOCX upload with department + access classification metadata, **role↔collection access policy** (`role_collection_grants` in PostgreSQL, editable on the admin page), and ingestion status tracking (no vector ingestion yet).
+**Implementation status:** Phases 1–4 complete; **Phase 5** adds a **Docling** ingestion pipeline (PostgreSQL job queue, in-process worker), normalized content in `document_extractions`, and admin **Start/Retry ingestion** actions. No chunking, embeddings, or Qdrant yet.
 
 ---
 
@@ -117,6 +117,10 @@ This prunes stray `@test.local` and non-canonical `@medibot.local` users (unless
 | `technician@medibot.local` | technician |
 
 Re-running the command does not create duplicate users for the same email.
+
+### Document ingestion (Phase 5)
+
+After `alembic upgrade head`, run the app with `INGESTION_WORKER_ENABLED=true` (default). On `/admin`, upload a PDF/DOCX, then **Start ingestion**. Parsed content is stored in PostgreSQL; original files stay under `DOCUMENT_UPLOAD_DIR`.
 
 The web app still runs without a database for Phase 1 UI; routes do not use PostgreSQL for login until Stage 5.
 

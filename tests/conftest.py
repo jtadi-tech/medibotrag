@@ -2,14 +2,18 @@ import os
 import uuid
 
 os.environ.setdefault("CHAT_REPLY_DELAY_SECONDS", "0")
+os.environ.setdefault("INGESTION_WORKER_ENABLED", "false")
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 
 from app.db.dev_seed import ensure_dev_user
 from app.db.session import get_engine, get_session_factory
 from app.main import create_app
+from app.models.user import User
+from app.models.user_session import UserSession
 
 
 def postgres_available() -> bool:
@@ -45,7 +49,19 @@ def seeded_user_credentials() -> tuple[str, str]:
         initials="UI",
     )
     session.close()
-    return email, password
+    try:
+        yield email, password
+    finally:
+        cleanup = get_session_factory()()
+        user = cleanup.scalar(select(User).where(User.email == email))
+        if user is not None:
+            for row in cleanup.scalars(
+                select(UserSession).where(UserSession.user_id == user.id),
+            ):
+                cleanup.delete(row)
+            cleanup.delete(user)
+            cleanup.commit()
+        cleanup.close()
 
 
 @pytest.fixture

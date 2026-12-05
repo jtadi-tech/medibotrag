@@ -50,6 +50,19 @@ MediBot is a **security-sensitive, server-rendered** application: document acces
 
 ---
 
+## Document ingestion (Phase 5)
+
+| Component | Choice | Why |
+|-----------|--------|-----|
+| Parsing | **Docling** | Structured PDF/DOCX extraction (headings, tables, provenance) before chunking. |
+| Job queue | **PostgreSQL** (`document_ingestion_jobs`) | Durable lifecycle without Redis/Celery in the monolith. |
+| Worker | **In-process poll + thread pool** | Keeps deployment simple; stale `processing` jobs are recovered on poll. |
+| Normalized store | **PostgreSQL JSONB** (`document_extractions`) | One current extraction per document for reprocessing and future chunking. |
+
+LangChain is not used in Phase 5 (no chunking yet).
+
+---
+
 ## Retrieval and vectors (later phases, not Phase 1)
 
 | Component | Choice | Why |

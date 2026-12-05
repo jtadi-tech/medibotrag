@@ -39,6 +39,8 @@ def test_migrated_tables_exist() -> None:
         "user_sessions",
         "documents",
         "role_collection_grants",
+        "document_ingestion_jobs",
+        "document_extractions",
         "alembic_version",
     }.issubset(tables)
 

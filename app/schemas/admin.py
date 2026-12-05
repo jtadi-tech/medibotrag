@@ -26,9 +26,16 @@ class AdminDocumentRow:
     access_classification: str
     upload_status: str
     ingestion_status: str
+    ingestion_error: str | None
+    ingestion_processed_at: datetime | None
     file_size: int
     uploaded_by_email: str | None
     created_at: datetime
+    has_parsed_content: bool
+    can_start_ingestion: bool
+    latest_job_status: str | None
+    latest_job_started_at: datetime | None
+    latest_job_completed_at: datetime | None
 
 
 @dataclass(frozen=True)

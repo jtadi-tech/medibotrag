@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     document_upload_dir: str = "data/uploads"
     document_max_upload_bytes: int = 20 * 1024 * 1024
 
+    ingestion_worker_enabled: bool = True
+    ingestion_poll_interval_seconds: float = 2.0
+    ingestion_stale_job_seconds: int = 900
+
     @computed_field  # type: ignore[prop-decorator]
     @property
     def session_cookie_secure(self) -> bool:
