@@ -4,8 +4,11 @@
     <p class="profile-name">{{ user.name }}</p>
     <p class="profile-meta">{{ user.role }} · {{ user.department }}</p>
   </div>
-  <a class="icon-btn" href="/logout" title="Log out">
-    <i data-lucide="log-out"></i>
-    <span class="sr-only">Log out</span>
-  </a>
+  <form method="post" action="/logout" class="logout-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+    <button class="icon-btn" type="submit" title="Log out">
+      <i data-lucide="log-out"></i>
+      <span class="sr-only">Log out</span>
+    </button>
+  </form>
 </section>

@@ -1,8 +1,17 @@
 """CSRF validation for cookie-authenticated state-changing requests."""
 
+import secrets
+
 from fastapi import HTTPException, Request, status
 
 from app.core.config import settings
+
+
+def csrf_tokens_match(request: Request, submitted: str | None) -> bool:
+    cookie_token = request.cookies.get(settings.csrf_cookie_name)
+    if not submitted or not cookie_token:
+        return False
+    return secrets.compare_digest(submitted, cookie_token)
 
 
 def verify_csrf(request: Request) -> None:
@@ -12,9 +21,19 @@ def verify_csrf(request: Request) -> None:
     Intended for POST/PUT/PATCH/DELETE on session-authenticated routes.
     """
     header_token = request.headers.get("X-CSRF-Token")
-    cookie_token = request.cookies.get(settings.csrf_cookie_name)
-    if not header_token or not cookie_token or header_token != cookie_token:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="CSRF validation failed",
-        )
+    if csrf_tokens_match(request, header_token):
+        return
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="CSRF validation failed",
+    )
+
+
+def verify_csrf_form(request: Request, csrf_token: str) -> None:
+    """Validate CSRF token supplied as a form field (e.g. logout)."""
+    if csrf_tokens_match(request, csrf_token):
+        return
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="CSRF validation failed",
+    )

@@ -41,12 +41,14 @@
             required
           />
         </label>
+        {% if login_error %}
+          <p class="form-error" role="alert">{{ login_error }}</p>
+        {% endif %}
         <button class="btn btn-primary btn-block" type="submit">Sign in</button>
       </form>
 
       <p class="form-note">
-        Authentication is not connected yet. Submitting this form opens the
-        Phase 1 demo with mock user data.
+        Use your seeded development account. Conversations remain demo data until RAG is introduced.
       </p>
     </section>
   </main>

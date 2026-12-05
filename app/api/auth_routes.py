@@ -3,13 +3,12 @@
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
-from app.core.cookies import clear_auth_cookies, issue_auth_cookies
+from app.core.auth_http import try_login, try_logout
 from app.dependencies.auth import get_auth_service, read_session_token, require_authenticated_user
 from app.dependencies.csrf import verify_csrf
 from app.dependencies.database import get_db
 from app.schemas.auth import AuthUser
-from app.services.authentication import AuthenticationService, InvalidCredentialsError
+from app.services.authentication import AuthenticationService
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -22,19 +21,11 @@ def login(
     db: Session = Depends(get_db),
     auth: AuthenticationService = Depends(get_auth_service),
 ) -> Response:
-    try:
-        result = auth.login(db, email=email, password=password)
-    except InvalidCredentialsError as exc:
+    if try_login(response, db, auth, email=email, password=password) is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid credentials",
-        ) from exc
-
-    issue_auth_cookies(
-        response,
-        session_token=result.session_token,
-        session_expires_max_age=settings.session_ttl_seconds,
-    )
+        )
     response.status_code = status.HTTP_204_NO_CONTENT
     return response
 
@@ -46,10 +37,7 @@ def logout(
     db: Session = Depends(get_db),
     auth: AuthenticationService = Depends(get_auth_service),
 ) -> Response:
-    token = read_session_token(request)
-    if token:
-        auth.logout(db, session_token=token)
-    clear_auth_cookies(response)
+    try_logout(response, db, auth, session_token=read_session_token(request))
     response.status_code = status.HTTP_204_NO_CONTENT
     return response
 

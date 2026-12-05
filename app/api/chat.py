@@ -1,11 +1,18 @@
 """Chat API: assembles all view context for UI routes (HTML and HTMX)."""
 
 from app.api._fixtures import phase1 as fixture
+from app.schemas.auth import AuthUser
 from app.schemas.chat import ChatConversation, ChatMessage, ChatSource, ChatUser
 
 
-def current_user() -> ChatUser:
-    return fixture.CURRENT_USER
+def auth_user_to_chat_user(user: AuthUser) -> ChatUser:
+    return ChatUser(
+        name=user.full_name,
+        email=user.email,
+        role=user.role,
+        department=user.department,
+        initials=user.initials,
+    )
 
 
 def list_conversations() -> tuple[ChatConversation, ...]:
@@ -27,38 +34,59 @@ def new_conversation() -> ChatConversation:
     return fixture.NEW_CONVERSATION
 
 
-def login_page_context() -> dict[str, str]:
-    return {"title": "Sign in"}
+def login_page_context(*, login_error: str | None = None) -> dict[str, object]:
+    context: dict[str, object] = {"title": "Sign in"}
+    if login_error:
+        context["login_error"] = login_error
+    return context
 
 
-def chat_page_context() -> dict[str, object]:
+def chat_page_context(user: AuthUser, *, csrf_token: str) -> dict[str, object]:
     active = fixture.CONVERSATIONS[0]
     return _workspace_shell(
+        user=user,
+        csrf_token=csrf_token,
         page_title="Conversations",
         active_conversation=active,
         messages=active.messages,
     )
 
 
-def workspace_context_for_conversation(conversation_id: str) -> dict[str, object]:
+def workspace_context_for_conversation(
+    user: AuthUser,
+    conversation_id: str,
+    *,
+    csrf_token: str,
+) -> dict[str, object]:
     active = get_conversation(conversation_id)
     return _workspace_shell(
+        user=user,
+        csrf_token=csrf_token,
         page_title=None,
         active_conversation=active,
         messages=active.messages,
     )
 
 
-def workspace_context_for_new_conversation() -> dict[str, object]:
+def workspace_context_for_new_conversation(
+    user: AuthUser,
+    *,
+    csrf_token: str,
+) -> dict[str, object]:
     active = new_conversation()
     return _workspace_shell(
+        user=user,
+        csrf_token=csrf_token,
         page_title=None,
         active_conversation=active,
         messages=active.messages,
     )
 
 
-def assistant_message_context(user_message: str) -> dict[str, object] | None:
+def assistant_message_context(
+    user: AuthUser,
+    user_message: str,
+) -> dict[str, object] | None:
     content = user_message.strip()
     if not content:
         return None
@@ -70,17 +98,20 @@ def assistant_message_context(user_message: str) -> dict[str, object] | None:
         ),
         sources=(ChatSource("Placeholder source", "not retrieved yet"),),
     )
-    return {"user": current_user(), "message": message}
+    return {"user": auth_user_to_chat_user(user), "message": message}
 
 
 def _workspace_shell(
     *,
+    user: AuthUser,
+    csrf_token: str,
     page_title: str | None,
     active_conversation: ChatConversation,
     messages: tuple[ChatMessage, ...],
 ) -> dict[str, object]:
     context: dict[str, object] = {
-        "user": current_user(),
+        "user": auth_user_to_chat_user(user),
+        "csrf_token": csrf_token,
         "active_conversation": active_conversation,
         "messages": messages,
         "conversations": list_conversations(),

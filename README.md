@@ -110,7 +110,7 @@ Re-running the command does not create duplicate users for the same email.
 
 The web app still runs without a database for Phase 1 UI; routes do not use PostgreSQL for login until Stage 5.
 
-**Phase 2 Stage 3–4:** `AuthenticationService` plus `/api/auth/login`, `/api/auth/logout`, and protected `GET /api/auth/me` with HttpOnly session cookies and CSRF on logout. Login page and chat remain Phase 1 placeholders until Stage 5.
+**Phase 2 Stage 5:** Sign in at `/login` (seeded user), `/chat` and `/htmx/*` require a session; HTMX and the composer send `X-CSRF-Token`. Conversation content is still fixture data.
 
 ```bash
 # Example (after seed + migrations)

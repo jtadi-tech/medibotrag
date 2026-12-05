@@ -1,5 +1,12 @@
 (() => {
   const collapsedKey = "medibot.sidebarCollapsed";
+  const csrfCookieName = "medibot_csrf";
+
+  const readCsrfToken = () => {
+    const pattern = new RegExp(`(?:^|; )${csrfCookieName}=([^;]*)`);
+    const match = document.cookie.match(pattern);
+    return match ? decodeURIComponent(match[1]) : "";
+  };
 
   const refreshIcons = () => {
     if (window.lucide) {
@@ -123,10 +130,15 @@
           method: "POST",
           headers: {
             "Content-Type": "application/x-www-form-urlencoded",
+            "X-CSRF-Token": readCsrfToken(),
           },
           body: new URLSearchParams({ message: text }),
         });
         const pending = document.getElementById("medibot-pending");
+        if (response.status === 401) {
+          window.location.href = "/login";
+          return;
+        }
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);
         }
@@ -193,6 +205,13 @@
     if (event.target.matches("#message") && event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       event.target.form?.requestSubmit();
+    }
+  });
+
+  document.body.addEventListener("htmx:configRequest", (event) => {
+    const token = readCsrfToken();
+    if (token) {
+      event.detail.headers["X-CSRF-Token"] = token;
     }
   });
 

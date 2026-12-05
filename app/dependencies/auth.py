@@ -17,6 +17,21 @@ def read_session_token(request: Request) -> str | None:
     return request.cookies.get(settings.session_cookie_name)
 
 
+def resolve_authenticated_user(
+    request: Request,
+    db: Session,
+    auth: AuthenticationService,
+) -> AuthUser | None:
+    token = read_session_token(request)
+    if not token:
+        return None
+
+    result = auth.validate_session(db, session_token=token)
+    if result.status is not SessionStatus.VALID or result.user is None:
+        return None
+    return result.user
+
+
 def require_authenticated_user(
     request: Request,
     db: Session = Depends(get_db),
