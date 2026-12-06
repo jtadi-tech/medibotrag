@@ -5,6 +5,7 @@ from sqlalchemy import inspect
 from app.db.base import Base
 from app.models import (
     Document,
+    DocumentChunk,
     DocumentExtraction,
     DocumentIngestionJob,
     DocumentIngestionStatus,
@@ -25,6 +26,7 @@ def test_orm_tables_registered_in_metadata() -> None:
         "role_collection_grants",
         "document_ingestion_jobs",
         "document_extractions",
+        "document_chunks",
     }
 
 

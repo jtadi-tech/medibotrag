@@ -16,6 +16,7 @@ from app.models.document import Document
 from app.models.document_extraction import DocumentExtraction
 from app.models.document_ingestion_job import DocumentIngestionJob
 from app.services.document_storage import ensure_upload_dir
+from app.services.ingestion.indexing import DocumentIndexingError, index_extraction_vectors
 from app.services.ingestion.jobs import SAFE_FAILURE_MESSAGE, mark_job_completed, mark_job_failed
 
 logger = logging.getLogger(__name__)
@@ -26,6 +27,8 @@ def process_ingestion_job(
     *,
     parser: DoclingDocumentParser | None = None,
     app_settings: Settings | None = None,
+    vector_store=None,
+    embedding_provider=None,
 ) -> None:
     cfg = app_settings or config.settings
     session = get_session_factory()()
@@ -74,6 +77,22 @@ def process_ingestion_job(
         )
         session.add(extraction)
         session.flush()
+        try:
+            index_extraction_vectors(
+                session,
+                document=document,
+                extraction=extraction,
+                normalized_content=normalized.model_dump(mode="json"),
+                app_settings=cfg,
+                vector_store=vector_store,
+                embedding_provider=embedding_provider,
+            )
+        except DocumentIndexingError as exc:
+            session.rollback()
+            failed_job = session.get(DocumentIngestionJob, job_id)
+            if failed_job is not None:
+                mark_job_failed(session, failed_job, error_message=str(exc))
+            return
         mark_job_completed(session, job, extraction=extraction)
     except Exception:
         logger.exception("Unexpected ingestion failure for job %s", job_id)

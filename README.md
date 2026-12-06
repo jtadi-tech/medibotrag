@@ -2,7 +2,14 @@
 
 MediBot is a secure, role-based medical knowledge assistant built with retrieval-augmented generation (RAG). Users in clinical and administrative roles ask questions about documents they are authorized to access; the backend enforces that access **before** retrieved content is passed to an LLM.
 
-**Implementation status:** Phases 1–4 complete; **Phase 5** adds a **Docling** ingestion pipeline (PostgreSQL job queue, in-process worker), normalized content in `document_extractions`, and admin **Start/Retry ingestion** actions. No chunking, embeddings, or Qdrant yet.
+**Implementation status:** Phases 1–5 complete (see below). **Phase 6 (next):** authenticated retrieval API that returns RBAC-filtered chunks from Qdrant (no LLM). Chat UI still uses fixtures until retrieval is wired.
+
+| Phase | Scope |
+|-------|--------|
+| 1–4 | UI, auth, RBAC, admin upload |
+| 5 | Docling parse → normalize → chunk → embed → Qdrant + `document_chunks` |
+| 6 (planned) | Query API: embed question → vector search with role/collection filters → return chunks |
+| Later | LLM answer generation, accuracy tuning |
 
 ---
 
@@ -120,7 +127,7 @@ Re-running the command does not create duplicate users for the same email.
 
 ### Document ingestion (Phase 5)
 
-After `alembic upgrade head`, run the app with `INGESTION_WORKER_ENABLED=true` (default). On `/admin`, upload a PDF/DOCX, then **Start ingestion**. Parsed content is stored in PostgreSQL; original files stay under `DOCUMENT_UPLOAD_DIR`.
+After `alembic upgrade head`, start Postgres and Qdrant (`docker compose up -d db qdrant`), then run the app with `INGESTION_WORKER_ENABLED=true` (default). On `/admin`, upload a PDF/DOCX, then **Start ingestion**. Parsed content is stored in PostgreSQL, chunks in `document_chunks`, vectors in Qdrant; originals stay under `DOCUMENT_UPLOAD_DIR`. For local dev without OpenAI, use `EMBEDDING_PROVIDER=deterministic` (default in `.env.example`).
 
 The web app still runs without a database for Phase 1 UI; routes do not use PostgreSQL for login until Stage 5.
 

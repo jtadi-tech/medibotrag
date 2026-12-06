@@ -22,13 +22,24 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      qdrant:
+        condition: service_started
     environment:
       APP_NAME: MediBot
       APP_ENV: development
       DEBUG: "true"
       DATABASE_URL: postgresql+psycopg://medibot:medibot@db:5432/medibot
+      QDRANT_URL: http://qdrant:6333
     volumes:
       - ./app:/app/app
 
+  qdrant:
+    image: qdrant/qdrant:v1.12.5
+    ports:
+      - "6333:6333"
+    volumes:
+      - medibot_qdrant:/qdrant/storage
+
 volumes:
   medibot_pgdata:
+  medibot_qdrant:

@@ -15,6 +15,7 @@ from app.core.config import Settings
 from app.db.session import get_session_factory
 from app.ingestion.docling_parser import PARSER_NAME, get_parser_version
 from app.models.document import Document, DocumentIngestionStatus, DocumentUploadStatus
+from app.models.document_chunk import DocumentChunk
 from app.models.document_extraction import DocumentExtraction
 from app.models.document_ingestion_job import DocumentIngestionJob, IngestionJobStatus
 from app.schemas.user_context import UserContext
@@ -222,6 +223,20 @@ def run_next_queued_job_once() -> uuid.UUID | None:
         return job.id if job else None
     finally:
         session.close()
+
+
+def chunk_counts_by_document(
+    session: Session,
+    document_ids: list[uuid.UUID],
+) -> dict[uuid.UUID, int]:
+    if not document_ids:
+        return {}
+    rows = session.execute(
+        select(DocumentChunk.document_id, func.count())
+        .where(DocumentChunk.document_id.in_(document_ids))
+        .group_by(DocumentChunk.document_id),
+    ).all()
+    return {document_id: int(count) for document_id, count in rows}
 
 
 def documents_with_current_extraction(

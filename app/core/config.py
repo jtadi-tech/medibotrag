@@ -1,5 +1,7 @@
 from typing import Literal
 
+EmbeddingProviderName = Literal["openai", "deterministic"]
+
 from pydantic import computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -37,6 +39,17 @@ class Settings(BaseSettings):
     ingestion_worker_enabled: bool = True
     ingestion_poll_interval_seconds: float = 2.0
     ingestion_stale_job_seconds: int = 900
+
+    qdrant_url: str = "http://127.0.0.1:6333"
+    qdrant_collection: str = "medibot_chunks"
+    vector_indexing_enabled: bool = True
+    chunk_size: int = 1000
+    chunk_overlap: int = 150
+    embedding_provider: EmbeddingProviderName = "deterministic"
+    embedding_model: str = "text-embedding-3-small"
+    embedding_dimensions: int = 384
+    openai_api_key: str = ""
+    openai_base_url: str = "https://api.openai.com/v1"
 
     @computed_field  # type: ignore[prop-decorator]
     @property

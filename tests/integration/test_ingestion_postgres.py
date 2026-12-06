@@ -9,7 +9,7 @@ import pytest
 from docling.datamodel.base_models import InputFormat
 from docling.document_converter import DocumentConverter
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import OperationalError
 
 from app.authorization.policy import ROLE_ADMIN
@@ -30,7 +30,11 @@ from app.services.ingestion.jobs import (
     recover_stale_jobs,
     run_next_queued_job_once,
 )
+from app.services.embeddings import DeterministicEmbeddingProvider
 from app.services.ingestion.processor import process_ingestion_job
+from app.services.vector_store import QdrantVectorStore
+from qdrant_client import QdrantClient
+from app.models.document_chunk import DocumentChunk
 from app.schemas.user_context import UserContext
 
 
@@ -178,10 +182,23 @@ def test_pipeline_persists_extraction(admin_ingestion: _AdminContext) -> None:
 
     job_id = run_next_queued_job_once()
     assert job_id == expected_job_id
+    vector_settings = Settings(
+        _env_file=None,
+        document_upload_dir=config_module.settings.document_upload_dir,
+        embedding_provider="deterministic",
+        embedding_dimensions=384,
+        vector_indexing_enabled=True,
+    )
+    memory_store = QdrantVectorStore(
+        vector_settings,
+        client=QdrantClient(":memory:"),
+    )
     process_ingestion_job(
         job_id,
         parser=_MarkdownAsAnyParser(),
-        app_settings=config_module.settings,
+        app_settings=vector_settings,
+        vector_store=memory_store,
+        embedding_provider=DeterministicEmbeddingProvider(384),
     )
 
     db = get_session_factory()()
@@ -197,6 +214,12 @@ def test_pipeline_persists_extraction(admin_ingestion: _AdminContext) -> None:
         )
         assert extraction is not None
         assert extraction.normalized_content["blocks"]
+        chunk_count = db.scalar(
+            select(func.count())
+            .select_from(DocumentChunk)
+            .where(DocumentChunk.document_id == document.id),
+        )
+        assert chunk_count and chunk_count > 0
     finally:
         db.close()
 

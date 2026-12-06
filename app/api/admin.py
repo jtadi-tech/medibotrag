@@ -13,6 +13,7 @@ from app.schemas.user_context import UserContext
 from app.services import access_policy as access_policy_service
 from app.services import documents as document_service
 from app.services.ingestion.jobs import (
+    chunk_counts_by_document,
     documents_with_current_extraction,
     has_active_job,
     latest_jobs_by_document,
@@ -43,6 +44,7 @@ def admin_dashboard_context(
     document_ids = [document.id for document, _uploader in document_rows]
     jobs_by_document = latest_jobs_by_document(db, document_ids)
     parsed_ids = documents_with_current_extraction(db, document_ids)
+    chunk_counts = chunk_counts_by_document(db, document_ids)
     grants = access_policy_service.grants_by_role(db)
     return {
         "title": "Administration",
@@ -55,6 +57,7 @@ def admin_dashboard_context(
                 uploader,
                 latest_job=jobs_by_document.get(document.id),
                 has_parsed_content=document.id in parsed_ids,
+                chunk_count=chunk_counts.get(document.id, 0),
                 db=db,
             )
             for document, uploader in document_rows
@@ -84,6 +87,7 @@ def _document_row(
     *,
     latest_job,
     has_parsed_content: bool,
+    chunk_count: int,
     db: Session,
 ) -> AdminDocumentRow:
     upload_ok = document.upload_status == DocumentUploadStatus.UPLOADED.value
@@ -103,6 +107,8 @@ def _document_row(
         uploaded_by_email=uploader.email if uploader else None,
         created_at=document.created_at,
         has_parsed_content=has_parsed_content,
+        chunk_count=chunk_count,
+        vectors_indexed=chunk_count > 0,
         can_start_ingestion=can_start,
         latest_job_status=latest_job.status if latest_job else None,
         latest_job_started_at=latest_job.started_at if latest_job else None,

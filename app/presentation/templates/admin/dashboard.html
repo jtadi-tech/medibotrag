@@ -106,6 +106,8 @@
                 <th>Ingestion</th>
                 <th>Uploaded by</th>
                 <th>Parsed</th>
+                <th>Chunks</th>
+                <th>Vectors</th>
                 <th>Size</th>
                 <th>Actions</th>
               </tr>
@@ -134,6 +136,8 @@
                   </td>
                   <td>{{ document.uploaded_by_email or "—" }}</td>
                   <td>{{ "Yes" if document.has_parsed_content else "No" }}</td>
+                  <td>{{ document.chunk_count }}</td>
+                  <td>{{ "Yes" if document.vectors_indexed else "No" }}</td>
                   <td>{{ (document.file_size / 1024)|round(1) }} KB</td>
                   <td>
                     {% if document.can_start_ingestion %}

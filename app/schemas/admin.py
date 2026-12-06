@@ -32,6 +32,8 @@ class AdminDocumentRow:
     uploaded_by_email: str | None
     created_at: datetime
     has_parsed_content: bool
+    chunk_count: int
+    vectors_indexed: bool
     can_start_ingestion: bool
     latest_job_status: str | None
     latest_job_started_at: datetime | None

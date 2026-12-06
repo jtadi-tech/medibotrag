@@ -59,7 +59,11 @@ MediBot is a **security-sensitive, server-rendered** application: document acces
 | Worker | **In-process poll + thread pool** | Keeps deployment simple; stale `processing` jobs are recovered on poll. |
 | Normalized store | **PostgreSQL JSONB** (`document_extractions`) | One current extraction per document for reprocessing and future chunking. |
 
-LangChain is not used in Phase 5 (no chunking yet).
+| Chunking | **In-app text splitter** | Splits normalized blocks/tables before embedding; tunable `CHUNK_SIZE` / `CHUNK_OVERLAP`. |
+| Embeddings | **OpenAI API** or **deterministic (dev)** | OpenAI `text-embedding-3-small` in production; hash-based vectors locally without API keys. |
+| Vector index | **Qdrant** | Chunk vectors + RBAC payload (`access_classification`, `department`, `document_id`). |
+
+LangChain is not required for the current ingestion path.
 
 ---
 
