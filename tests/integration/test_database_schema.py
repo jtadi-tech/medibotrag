@@ -42,6 +42,8 @@ def test_migrated_tables_exist() -> None:
         "document_ingestion_jobs",
         "document_extractions",
         "document_chunks",
+        "analytics_insurance_claims",
+        "analytics_clinical_encounters",
         "alembic_version",
     }.issubset(tables)
 

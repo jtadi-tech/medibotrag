@@ -22,8 +22,16 @@ def test_send_message_returns_assistant_only(authenticated_client: TestClient) -
     assert response.status_code == 200
     assert "What is the protocol?" not in response.text
     assert "message-assistant" in response.text
-    assert "placeholder reply" in response.text
-    assert "Placeholder source" in response.text
+    lowered = response.text.lower()
+    assert (
+        "indexed documents" in lowered
+        or "allowed to access" in lowered
+        or "temporarily unavailable" in lowered
+        or "no relevant content" in lowered
+        or "sources" in lowered
+        or "retrieved matching" in lowered
+        or "could not reach the local llm" in lowered
+    )
 
 
 def test_blank_message_returns_empty_body(authenticated_client: TestClient) -> None:

@@ -2,14 +2,15 @@
 
 MediBot is a secure, role-based medical knowledge assistant built with retrieval-augmented generation (RAG). Users in clinical and administrative roles ask questions about documents they are authorized to access; the backend enforces that access **before** retrieved content is passed to an LLM.
 
-**Implementation status:** Phases 1–5 complete (see below). **Phase 6 (next):** authenticated retrieval API that returns RBAC-filtered chunks from Qdrant (no LLM). Chat UI still uses fixtures until retrieval is wired.
+**Implementation status:** Phases 1–7 + optional **local LLM answers** (Ollama). Chat runs hybrid retrieval, then drafts a grounded reply from chunks when `LLM_PROVIDER=ollama`; otherwise shows excerpts/SQL/outcome messages. Conversation list/history UI still uses Phase 1 fixtures.
 
 | Phase | Scope |
 |-------|--------|
 | 1–4 | UI, auth, RBAC, admin upload |
-| 5 | Docling parse → normalize → chunk → embed → Qdrant + `document_chunks` |
-| 6 (planned) | Query API: embed question → vector search with role/collection filters → return chunks |
-| Later | LLM answer generation, accuracy tuning |
+| 5 | Docling parse → normalize → chunk → embed → Qdrant |
+| 6 | `POST /api/retrieval/query` + chat retrieval (RBAC filters, clear empty/denied messages) |
+| 7 | Hybrid dense + BM25/FTS, cross-encoder rerank (optional), hierarchical chunking, template SQL RAG |
+| Later | LLM synthesis, accuracy tuning |
 
 ---
 
@@ -163,6 +164,7 @@ curl -b /tmp/cookies.txt http://127.0.0.1:8000/api/auth/me
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Current system architecture and implementation |
 | [docs/ARCHITECTURE_DECISIONS.md](docs/ARCHITECTURE_DECISIONS.md) | Reasoning, tradeoffs, open questions, and ADRs |
 | [docs/technology-stack.md](docs/technology-stack.md) | Why each library and stack component was chosen |
+| [docs/RETRIEVAL_KNOWN_ISSUES.md](docs/RETRIEVAL_KNOWN_ISSUES.md) | Living log of retrieval/chat issues (symptoms, causes, fixes in progress) |
 
 ---
 

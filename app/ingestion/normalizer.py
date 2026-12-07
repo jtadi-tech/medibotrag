@@ -65,6 +65,7 @@ def normalize_docling_document(
     tables = exported.get("tables") or []
 
     blocks: list[ContentBlock] = []
+    heading_stack: list[tuple[int, str]] = []
     for index, item in enumerate(texts):
         if not isinstance(item, dict):
             continue
@@ -72,13 +73,22 @@ def normalize_docling_document(
         text = item.get("text")
         if text is not None:
             text = str(text).strip()
+        block_type = _block_type(label)
+        level = int(item["level"]) if item.get("level") is not None else None
+        if block_type == "heading" and text:
+            heading_level = level if level is not None else len(heading_stack) + 1
+            while heading_stack and heading_stack[-1][0] >= heading_level:
+                heading_stack.pop()
+            heading_stack.append((heading_level, text))
+        section_path = [title for _, title in heading_stack]
         blocks.append(
             ContentBlock(
                 block_id=f"text-{index}",
-                type=_block_type(label),
+                type=block_type,
                 text=text or None,
-                level=int(item["level"]) if item.get("level") is not None else None,
+                level=level,
                 page_no=_page_no(item),
+                section_path=section_path,
                 meta={"label": label},
             ),
         )

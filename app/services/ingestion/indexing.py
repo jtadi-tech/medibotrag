@@ -14,6 +14,7 @@ from app.models.document import Document
 from app.models.document_chunk import DocumentChunk
 from app.models.document_extraction import DocumentExtraction
 from app.services.embeddings import EmbeddingError, build_embedding_provider
+from app.services.keyword_search import refresh_chunk_search_vector
 from app.services.vector_store import QdrantVectorStore, VectorStoreError
 
 logger = logging.getLogger(__name__)
@@ -48,7 +49,10 @@ def index_extraction_vectors(
     session.execute(delete(DocumentChunk).where(DocumentChunk.document_id == document.id))
 
     embedder = embedding_provider or build_embedding_provider(app_settings)
-    store = vector_store or QdrantVectorStore(app_settings)
+    try:
+        store = vector_store or QdrantVectorStore(app_settings)
+    except VectorStoreError as exc:
+        raise DocumentIndexingError(str(exc)) from exc
     try:
         vectors = embedder.embed_texts([chunk.text for chunk in chunks])
         store.delete_document_points(document.id)
@@ -66,6 +70,8 @@ def index_extraction_vectors(
                 department=document.department,
                 page_no=chunk.page_no,
                 qdrant_point_id=point_id,
+                section_path=list(chunk.section_path),
+                chunk_kind=chunk.chunk_kind,
             )
             chunk_rows.append(row)
             qdrant_rows.append(
@@ -77,11 +83,15 @@ def index_extraction_vectors(
                     "document_title": document.title,
                     "page_no": chunk.page_no,
                     "text": chunk.text,
+                    "section_path": list(chunk.section_path),
+                    "chunk_kind": chunk.chunk_kind,
                 },
             )
 
         session.add_all(chunk_rows)
         session.flush()
+        for row in chunk_rows:
+            refresh_chunk_search_vector(session, row.id)
         store.upsert_chunk_points(
             document_id=document.id,
             extraction_id=extraction.id,

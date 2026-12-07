@@ -1,4 +1,4 @@
-"""Chunk normalized document content for embedding."""
+"""Hierarchical chunking from normalized Docling content."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ class TextChunk:
     section_path: list[str]
     block_types: tuple[str, ...]
     page_no: int | None
+    chunk_kind: str = "leaf"
 
 
 def _split_text(text: str, *, chunk_size: int, chunk_overlap: int) -> list[str]:
@@ -32,13 +33,23 @@ def _split_text(text: str, *, chunk_size: int, chunk_overlap: int) -> list[str]:
     return [part for part in parts if part]
 
 
+def _section_key(section_path: list[str]) -> tuple[str, ...]:
+    return tuple(section_path)
+
+
+def _breadcrumb(section_path: list[str]) -> str:
+    if not section_path:
+        return ""
+    return " > ".join(section_path)
+
+
 def chunk_normalized_content(
     normalized: dict,
     *,
     chunk_size: int,
     chunk_overlap: int,
 ) -> list[TextChunk]:
-    """Build retrieval chunks from normalized blocks and tables."""
+    """Build hierarchical retrieval chunks (section-aware grouping, then size split)."""
     segments: list[tuple[str, list[str], str, int | None]] = []
 
     for block in normalized.get("blocks") or []:
@@ -72,22 +83,50 @@ def chunk_normalized_content(
         if table_text:
             segments.append((table_text, ["table"], "table", table.get("page_no")))
 
+    grouped: dict[tuple[str, ...], list[tuple[str, str, int | None]]] = {}
+    for text, section_path, block_type, page_no in segments:
+        grouped.setdefault(_section_key(section_path), []).append((text, block_type, page_no))
+
     chunks: list[TextChunk] = []
     chunk_index = 0
-    for text, section_path, block_type, page_no in segments:
-        for piece in _split_text(text, chunk_size=chunk_size, chunk_overlap=chunk_overlap):
-            prefix = ""
-            if section_path:
-                prefix = " > ".join(section_path) + "\n\n"
-            chunk_text = f"{prefix}{piece}".strip()
+    for section_path_key, section_segments in grouped.items():
+        section_path = list(section_path_key)
+        breadcrumb = _breadcrumb(section_path)
+        section_leaf_texts: list[str] = []
+        section_page_no: int | None = None
+
+        for text, block_type, page_no in section_segments:
+            if section_page_no is None and page_no is not None:
+                section_page_no = int(page_no)
+            pieces = _split_text(text, chunk_size=chunk_size, chunk_overlap=chunk_overlap)
+            for piece in pieces:
+                prefix = f"{breadcrumb}\n\n" if breadcrumb else ""
+                chunk_text = f"{prefix}{piece}".strip()
+                chunks.append(
+                    TextChunk(
+                        chunk_index=chunk_index,
+                        text=chunk_text,
+                        section_path=section_path,
+                        block_types=(block_type,),
+                        page_no=int(page_no) if page_no is not None else section_page_no,
+                        chunk_kind="leaf",
+                    ),
+                )
+                chunk_index += 1
+                section_leaf_texts.append(chunk_text)
+
+        if len(section_leaf_texts) > 1 and breadcrumb:
+            preview = "\n".join(section_leaf_texts)[: min(chunk_size, 1200)]
             chunks.append(
                 TextChunk(
                     chunk_index=chunk_index,
-                    text=chunk_text,
+                    text=f"{breadcrumb}\n\n[Section summary]\n{preview}".strip(),
                     section_path=section_path,
-                    block_types=(block_type,),
-                    page_no=int(page_no) if page_no is not None else None,
+                    block_types=("section",),
+                    page_no=section_page_no,
+                    chunk_kind="section",
                 ),
             )
             chunk_index += 1
+
     return chunks

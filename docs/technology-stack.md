@@ -59,9 +59,12 @@ MediBot is a **security-sensitive, server-rendered** application: document acces
 | Worker | **In-process poll + thread pool** | Keeps deployment simple; stale `processing` jobs are recovered on poll. |
 | Normalized store | **PostgreSQL JSONB** (`document_extractions`) | One current extraction per document for reprocessing and future chunking. |
 
-| Chunking | **In-app text splitter** | Splits normalized blocks/tables before embedding; tunable `CHUNK_SIZE` / `CHUNK_OVERLAP`. |
+| Chunking | **Hierarchical in-app splitter** | Section-aware grouping from Docling `section_path`, optional section summary chunks, then size/overlap split. |
 | Embeddings | **OpenAI API** or **deterministic (dev)** | OpenAI `text-embedding-3-small` in production; hash-based vectors locally without API keys. |
-| Vector index | **Qdrant** | Chunk vectors + RBAC payload (`access_classification`, `department`, `document_id`). |
+| Vector index | **Qdrant** | Dense chunk vectors + RBAC payload (`access_classification`, `department`, `document_id`). |
+| Keyword index | **PostgreSQL `tsvector` (+ BM25 fallback)** | RBAC-filtered sparse search; fuses with dense via reciprocal rank fusion (RRF). |
+| Reranking | **Cross-encoder (optional)** | `sentence-transformers` cross-encoder in production; deterministic order for local/tests (`RERANKER_PROVIDER`). |
+| SQL RAG | **Allowlisted SQL templates** | Analytics queries over seeded `analytics_*` tables (no free-form NL→SQL LLM). |
 
 LangChain is not required for the current ingestion path.
 

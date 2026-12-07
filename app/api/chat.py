@@ -7,6 +7,9 @@ from app.api.navigation import list_nav_items_for_user
 from app.models.user import User
 from app.schemas.chat import ChatConversation, ChatMessage, ChatSource, ChatUser
 from app.schemas.user_context import UserContext
+from app.core.config import settings
+from app.services.llm_generation import format_answer_for_chat
+from app.services.retrieval import retrieve_chunks_for_user
 
 
 def chat_user_from_context(db: Session, context: UserContext) -> ChatUser:
@@ -105,13 +108,20 @@ def assistant_message_context(
     content = user_message.strip()
     if not content:
         return None
+
+    retrieval = retrieve_chunks_for_user(db, user=context, query=content)
+    response = retrieval.response
+    sources = tuple(
+        ChatSource(
+            chunk.document_title,
+            f"{chunk.access_classification} · chunk {chunk.chunk_index}",
+        )
+        for chunk in response.chunks
+    )
     message = ChatMessage(
         role="assistant",
-        content=(
-            "This is a placeholder reply. Retrieval and model answers will be "
-            "added in a later phase. Your question was received by the UI only."
-        ),
-        sources=(ChatSource("Placeholder source", "not retrieved yet"),),
+        content=format_answer_for_chat(response, app_settings=settings),
+        sources=sources,
     )
     return {
         "user": chat_user_from_context(db, context),

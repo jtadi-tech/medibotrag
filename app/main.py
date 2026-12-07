@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from app.api.auth_routes import router as auth_api_router
+from app.api.retrieval_routes import router as retrieval_api_router
 from app.core.config import settings
 from app.core.logging import configure_logging
 from app.middleware.session import SessionCookieMiddleware
@@ -36,6 +37,7 @@ def create_app() -> FastAPI:
     application.add_middleware(SessionCookieMiddleware)
     application.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     application.include_router(auth_api_router)
+    application.include_router(retrieval_api_router)
     application.include_router(pages_router)
     application.include_router(admin_router)
     application.include_router(htmx_chat_router)

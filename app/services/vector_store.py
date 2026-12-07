@@ -23,21 +23,28 @@ class QdrantVectorStore:
         client: QdrantClient | None = None,
     ) -> None:
         self._settings = settings
-        self._client = client or QdrantClient(url=settings.qdrant_url, timeout=30.0)
+        self._client = client or QdrantClient(
+            url=settings.qdrant_url,
+            timeout=30.0,
+            check_compatibility=False,
+        )
         self._ensure_collection()
 
     def _ensure_collection(self) -> None:
         name = self._settings.qdrant_collection
-        exists = self._client.collection_exists(name)
-        if exists:
-            return
-        self._client.create_collection(
-            collection_name=name,
-            vectors_config=qmodels.VectorParams(
-                size=self._settings.embedding_dimensions,
-                distance=qmodels.Distance.COSINE,
-            ),
-        )
+        try:
+            exists = self._client.collection_exists(name)
+            if exists:
+                return
+            self._client.create_collection(
+                collection_name=name,
+                vectors_config=qmodels.VectorParams(
+                    size=self._settings.embedding_dimensions,
+                    distance=qmodels.Distance.COSINE,
+                ),
+            )
+        except Exception as exc:  # noqa: BLE001
+            raise VectorStoreError("Vector store is unavailable.") from exc
 
     def delete_document_points(self, document_id: uuid.UUID) -> None:
         try:
@@ -98,3 +105,48 @@ class QdrantVectorStore:
             )
         except Exception as exc:  # noqa: BLE001
             raise VectorStoreError("Failed to upsert document vectors.") from exc
+
+    def _classification_filter(self, allowed_classifications: list[str]) -> qmodels.Filter:
+        return qmodels.Filter(
+            should=[
+                qmodels.FieldCondition(
+                    key="access_classification",
+                    match=qmodels.MatchValue(value=value),
+                )
+                for value in allowed_classifications
+            ],
+        )
+
+    def count_for_classifications(self, allowed_classifications: list[str]) -> int:
+        if not allowed_classifications:
+            return 0
+        try:
+            result = self._client.count(
+                collection_name=self._settings.qdrant_collection,
+                count_filter=self._classification_filter(allowed_classifications),
+                exact=True,
+            )
+            return int(result.count)
+        except Exception as exc:  # noqa: BLE001
+            raise VectorStoreError("Failed to count vectors for access filters.") from exc
+
+    def search_similar(
+        self,
+        query_vector: list[float],
+        *,
+        allowed_classifications: list[str],
+        limit: int,
+    ):
+        if not allowed_classifications:
+            return []
+        try:
+            response = self._client.query_points(
+                collection_name=self._settings.qdrant_collection,
+                query=query_vector,
+                query_filter=self._classification_filter(allowed_classifications),
+                limit=limit,
+                with_payload=True,
+            )
+            return list(response.points or [])
+        except Exception as exc:  # noqa: BLE001
+            raise VectorStoreError("Vector search failed.") from exc

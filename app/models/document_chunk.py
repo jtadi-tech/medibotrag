@@ -5,7 +5,8 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, Uuid, func
+from sqlalchemy import JSON, DateTime, ForeignKey, Index, Integer, String, Text, Uuid, func
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -39,6 +40,16 @@ class DocumentChunk(Base):
     department: Mapped[str] = mapped_column(String(128), nullable=False)
     page_no: Mapped[int | None] = mapped_column(Integer, nullable=True)
     qdrant_point_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    section_path: Mapped[list] = mapped_column(
+        JSON().with_variant(JSONB(astext_type=Text()), "postgresql"),
+        nullable=False,
+        server_default="[]",
+    )
+    chunk_kind: Mapped[str] = mapped_column(String(32), nullable=False, server_default="leaf")
+    search_vector: Mapped[str | None] = mapped_column(
+        Text().with_variant(TSVECTOR, "postgresql"),
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

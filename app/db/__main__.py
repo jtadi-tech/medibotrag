@@ -3,6 +3,7 @@
 import sys
 
 from app.core.config import settings
+from app.db.analytics_seed import seed_analytics_data
 from app.db.dev_seed import SeedConfigurationError, prune_extraneous_dev_users, seed_dev_users
 from app.db.session import get_session_factory
 from app.services.access_policy import ensure_default_grants
@@ -20,6 +21,11 @@ def main() -> int:
         grants_added = ensure_default_grants(session)
         if grants_added:
             print(f"Added {grants_added} default role-collection grant(s).")
+        claims_added, encounters_added = seed_analytics_data(session)
+        if claims_added:
+            print(f"Seeded {claims_added} analytics insurance claim row(s).")
+        if encounters_added:
+            print(f"Seeded {encounters_added} analytics clinical encounter row(s).")
     except SeedConfigurationError as exc:
         print(str(exc), file=sys.stderr)
         return 1
